@@ -9,7 +9,7 @@ there is no root `package.json`. npm, Node 22 (`engines` + `packageManager` in
 ## Run / test
 
 ```bash
-make verify                 # from the repo root: runs website's `npm run check`
+make verify                 # from the repo root: `npm run check`, seed, e2e (what CI runs; needs `npm ci` and a Playwright browser)
 cd website
 npm ci                      # Node 22 + npm 10, matching CI
 npm run seed                # optional: six sample listings into data/dev.db
