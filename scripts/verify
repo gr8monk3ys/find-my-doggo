@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Fast gate that Claude Code runs before a session can finish: `npm run check`
+# in website/ minus `next build` (npm ci, lint, design check, typecheck,
+# depcruise, vitest), the same steps as CI's check job. No build, no browser.
+# The full check before a PR is still `make verify` (adds the build, seed and e2e).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cd website
+
+npm ci
+npm run lint
+npm run design:check
+npm run typecheck
+npm run depcruise
+npm test
