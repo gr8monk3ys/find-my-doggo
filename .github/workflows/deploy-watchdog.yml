@@ -37,6 +37,10 @@ jobs:
   verify:
     name: Latest master commit has a live Production deploy
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+      issues: write
     timeout-minutes: 5
     steps:
       - name: Check newest commit for a successful Production deployment
@@ -104,12 +108,44 @@ jobs:
             }
             core.info(`Production deployment ${forHead[0].id} for ${short} is live. All good.`);
 
+      - name: Open, update or close the failure issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: Deploy watchdog is failing
+          ISSUE_BODY: The daily deploy watchdog failed, so production may not be serving the default branch. The run log says why.
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number="$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
+            --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')"
+
+          case "$OUTCOME" in
+            success)
+              if [ -n "$number" ]; then
+                gh issue close "$number" --comment "Passing again: $RUN_URL"
+              fi
+              ;;
+            failure)
+              body="$ISSUE_BODY Latest failing run: $RUN_URL"
+              if [ -n "$number" ]; then
+                gh issue edit "$number" --body "$body"
+              else
+                gh issue create --title "$ISSUE_TITLE" --body "$body"
+              fi
+              ;;
+          esac
+
   smoke:
     name: Read-only smoke against PRODUCTION_URL
     # The repository variable is set in checklist step 11; until then there is
     # nothing to fetch and the job is skipped, not failed.
     if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     timeout-minutes: 5
     defaults:
       run:
@@ -123,3 +159,32 @@ jobs:
       - run: node scripts/smoke.mjs "$PRODUCTION_URL"
         env:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+
+      - name: Open, update or close the failure issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: Production smoke check is failing
+          ISSUE_BODY: The daily read-only smoke run against PRODUCTION_URL failed. The run log says which page or health check.
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number="$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
+            --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')"
+
+          case "$OUTCOME" in
+            success)
+              if [ -n "$number" ]; then
+                gh issue close "$number" --comment "Passing again: $RUN_URL"
+              fi
+              ;;
+            failure)
+              body="$ISSUE_BODY Latest failing run: $RUN_URL"
+              if [ -n "$number" ]; then
+                gh issue edit "$number" --body "$body"
+              else
+                gh issue create --title "$ISSUE_TITLE" --body "$body"
+              fi
+              ;;
+          esac
