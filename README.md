@@ -12,6 +12,8 @@ go through `POST /api/messages`, which resolves the address server-side. A unit
 test asserts this directly. Rebuilt as a Next.js app from a 2019 HackMerced
 dog-photo classifier, none of which survives in the tree.
 
+Made by [Lorenzo Scaturchio](https://lscaturchio.xyz).
+
 ## Status
 
 **Private beta.** There is no public deployment yet: the 2019 Heroku app is gone and
