@@ -23,7 +23,7 @@ function StartPoster({
   style: CSSProperties;
 }) {
   return (
-    <div className="pinned pinned-link slap" style={style}>
+    <div className="pinned pinned-link slap [--staple:2.1rem]" style={style}>
       <div className={`board board-${kind} h-full p-4 sm:p-6`}>
         <Link
           href={`/post?kind=${kind}`}
@@ -33,7 +33,7 @@ function StartPoster({
             {first} {second}.{' '}
           </span>
           <span className="fit mr-5 block" aria-hidden="true">
-            <Lettering text={first} tallest={76} />
+            <Lettering text={first} tallest={76} narrowest={50} />
             <Lettering text={second} tallest={tallest} />
           </span>
           <span className="mt-3 flex items-center justify-between gap-3">
@@ -97,7 +97,7 @@ export default async function Home() {
               All dogs
             </Link>
           </div>
-          <PosterGrid posts={latest} />
+          <PosterGrid posts={latest} lead />
         </section>
       )}
     </div>

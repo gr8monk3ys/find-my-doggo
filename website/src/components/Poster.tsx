@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { type CSSProperties, type ReactNode, ViewTransition } from 'react';
 import Lettering from '@/components/Lettering';
+import { posterLines } from '@/lib/lettering';
 import { paths } from '@/lib/links';
 import type { NearbyPost, PublicPost } from '@/lib/types';
 import { ago, miles } from '@/lib/when';
@@ -12,16 +13,16 @@ export const boardClass = (post: Pick<PublicPost, 'kind'>) => `board board-${pos
 export const headline = (post: Pick<PublicPost, 'kind' | 'home'>) =>
   post.home ? 'Home' : post.kind === 'lost' ? 'Lost' : 'Found';
 
-/** How crooked a poster hangs. Its id decides, so it hangs the same way every time. */
-function tilt(id: string): string {
-  const sum = [...id].reduce((total, letter) => total + letter.charCodeAt(0) * 7, 0);
-  return `${((sum % 9) - 4) * 0.4}deg`;
+/** How crooked a poster hangs, and how far off the row. Its id decides, so it hangs the same way every time. */
+function hang(id: string): CSSProperties {
+  const sum = [...id].reduce((total, letter, at) => total + letter.charCodeAt(0) * (at + 7), 0);
+  return { '--tilt': `${((sum % 9) - 4) * 0.45}deg`, '--drop': `${(sum % 4) * 0.55}rem` } as CSSProperties;
 }
 
 /** Staples a sheet to the wall. The child is the `.board`. */
 export function Pinned({ id, children, className = '' }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`pinned ${className}`} style={{ '--tilt': tilt(id) } as CSSProperties}>
+    <div className={`pinned ${className}`} style={hang(id)}>
       {children}
     </div>
   );
@@ -29,9 +30,13 @@ export function Pinned({ id, children, className = '' }: { id: string; children:
 
 export function DogPhoto({ post, sizes, priority }: { post: PublicPost; sizes: string; priority?: boolean }) {
   if (!post.photoUrl) {
+    // No photo: the words are the picture. The same words follow as text.
+    const lines = posterLines(post.looks);
     return (
-      <div className="grid aspect-square w-full place-items-center border-3 border-ink bg-paper p-4 text-center font-semibold text-ink">
-        No photo yet
+      <div className={`no-photo board-${post.kind}`} aria-hidden="true">
+        {lines.map((line, index) => (
+          <Lettering key={index} text={line} tallest={Math.min(84 / lines.length, 40)} />
+        ))}
       </div>
     );
   }
@@ -54,7 +59,7 @@ export function DogPhoto({ post, sizes, priority }: { post: PublicPost; sizes: s
 /** What stays under the staples when a poster is pulled down. */
 function Scraps({ post }: { post: Pick<PublicPost, 'kind'> }) {
   return (
-    <span className={`board-${post.kind}`} aria-hidden="true">
+    <span className={`scraps board-${post.kind}`} aria-hidden="true">
       <span className="scrap scrap-tl" />
       <span className="scrap scrap-tr" />
       <span className="scrap scrap-br" />
@@ -63,7 +68,7 @@ function Scraps({ post }: { post: Pick<PublicPost, 'kind'> }) {
 }
 
 /** One post on the wall. The whole sheet is the link. */
-export default function Poster({ post }: { post: NearbyPost | PublicPost }) {
+export default function Poster({ post, lead }: { post: NearbyPost | PublicPost; lead?: boolean }) {
   const distance = 'miles' in post && post.miles !== null ? miles(post.miles) : null;
   if (post.home) {
     return (
@@ -87,10 +92,12 @@ export default function Poster({ post }: { post: NearbyPost | PublicPost }) {
           </Link>
         </h3>
         <div className="mt-2">
-          <DogPhoto post={post} sizes="(max-width: 48rem) 50vw, 22rem" />
+          <DogPhoto post={post} sizes={lead ? '(max-width: 48rem) 100vw, 46rem' : '(max-width: 48rem) 50vw, 22rem'} />
         </div>
-        <p className="mt-3 leading-tight font-bold first-letter:uppercase">{post.looks}</p>
-        <p className="mt-1 text-base leading-snug">
+        <p className={`mt-3 leading-tight font-bold first-letter:uppercase ${lead ? 'text-2xl sm:text-3xl' : ''}`}>
+          {post.looks}
+        </p>
+        <p className={`mt-1 leading-snug ${lead ? '' : 'text-base'}`}>
           {post.kind === 'lost' ? 'Last seen' : 'Found'} {ago(post.seenAt)}, {post.place}
         </p>
         {distance && <p className="mt-1 text-base font-bold">{distance}</p>}
@@ -102,12 +109,17 @@ export default function Poster({ post }: { post: NearbyPost | PublicPost }) {
   );
 }
 
-export function PosterGrid({ posts }: { posts: (NearbyPost | PublicPost)[] }) {
+/** Posters on the wall. With `lead`, the first (the nearest, or the newest) hangs twice the size of the rest. */
+export function PosterGrid({ posts, lead = false }: { posts: (NearbyPost | PublicPost)[]; lead?: boolean }) {
+  const big = lead && posts.length > 2 && !posts[0]?.home;
   return (
     <ul className="grid grid-cols-2 items-start gap-x-4 gap-y-6 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-3">
-      {posts.map((post) => (
-        <li key={post.id} className={post.home ? 'self-stretch' : ''}>
-          <Poster post={post} />
+      {posts.map((post, index) => (
+        <li
+          key={post.id}
+          className={`${post.home ? 'self-stretch' : 'hung'} ${big && index === 0 ? 'col-span-2 lg:row-span-2' : ''}`}
+        >
+          <Poster post={post} lead={big && index === 0} />
         </li>
       ))}
     </ul>
@@ -129,22 +141,23 @@ export function HomeWall({
 }) {
   const sheet = (
     <div className={`${boardClass(post)} h-full p-6`}>
-      <Lettering text={post.kind} tallest={44} />
-      <Lettering text={post.name ?? 'dog'} tallest={34} />
+      <Lettering text={post.kind} tallest={32} narrowest={50} />
+      <Lettering text={post.name ?? 'dog'} tallest={26} />
+      <p className="mt-[2cqi] text-[5cqi] leading-none font-extrabold first-letter:uppercase">{post.looks}</p>
     </div>
   );
   return (
-    <section className="bare px-6 pt-16 pb-14 sm:px-12">
+    <section className="bare px-5 pt-14 pb-12 sm:px-12 sm:pt-16">
       <Scraps post={post} />
-      <div className="grid items-center gap-10 lg:grid-cols-[3fr_2fr]">
-        <div className="fit min-w-0">
-          <h1 className="font-normal">
-            <Lettering text={post.name ?? 'This dog'} tallest={46} /> <Lettering text="is home" tallest={46} />
-          </h1>
-          <div className="mt-6 text-xl">{children}</div>
-        </div>
+      <div className="fit">
+        <h1 className="font-normal">
+          <Lettering text={post.name ?? 'This dog'} tallest={27} /> <Lettering text="is home" tallest={27} />
+        </h1>
+      </div>
+      <div className="mt-6 flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+        <div className="max-w-xl text-xl">{children}</div>
         {post.photoUrl && (
-          <div className="mx-auto w-full max-w-xs rotate-2 bg-paper p-3 pb-12 shadow-[6px_8px_0_rgb(0_0_0/.3)]">
+          <div className="snapshot">
             <DogPhoto post={post} sizes="20rem" />
           </div>
         )}

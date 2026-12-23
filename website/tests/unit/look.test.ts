@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { fitLine, lineWidth } from '@/lib/lettering';
+import { fitLine, lineWidth, posterLines } from '@/lib/lettering';
 
 const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/app/globals.css'), 'utf8');
 const colour = (name: string) => new RegExp(`--color-${name}: (#[0-9a-f]{6})`).exec(css)?.[1] ?? '';
@@ -45,6 +45,15 @@ describe('poster lettering', () => {
     for (const text of ['LOST', 'FOUND', 'BISCUIT']) {
       const { size, width } = fitLine(text, 34);
       expect(lineWidth(text, width) * size, text).toBeGreaterThan(92);
+    }
+  });
+
+  it('letters a description on up to four lines and keeps every word', () => {
+    expect(posterLines('curly dog, quite dirty')).toEqual(['curly dog', 'quite', 'dirty']);
+    for (const looks of ['tan', 'small tan terrier mix with one folded ear', 'a b c d e f g h i j k l m n o p q r s t u v w x']) {
+      const lines = posterLines(looks);
+      expect(lines.length).toBeLessThanOrEqual(4);
+      expect(lines.join(' ')).toBe(looks);
     }
   });
 });

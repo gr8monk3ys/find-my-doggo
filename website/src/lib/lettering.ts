@@ -11,7 +11,8 @@ const ADVANCE = {
   150: [1.195, 1.097, 1.084, 1.085, 0.962, 0.877, 1.134, 1.128, 0.513, 1.087, 1.025, 0.853, 1.408, 1.258, 1.13, 1.033, 1.13, 1.073, 1.1, 1.069, 1.137, 1.116, 1.61, 1.102, 1.143, 0.998, 0.971, 0.941, 1.005, 1.001, 0.955, 0.989, 1.003, 0.903, 0.984, 1.009, 0.425, 0.371, 0.494, 0.754, 0.278, 1.275, 0.394, 1.009],
 };
 
-const NARROWEST = 50;
+/** Squeezed further than this, the holes in the letters close and a word turns into a bar. */
+const NARROWEST = 58;
 const WIDEST = 150;
 /** Hundredths of the board's width left over for kerning, which the table leaves out. */
 const SLACK = 3;
@@ -33,11 +34,28 @@ export function lineWidth(text: string, width: number): number {
  * both edges, and made smaller only when even the narrowest letters are too
  * wide. `size` is in hundredths of the board's width, `width` in per cent.
  */
-export function fitLine(text: string, tallest: number): { size: number; width: number } {
+export function fitLine(text: string, tallest: number, narrowest = NARROWEST): { size: number; width: number } {
   const room = 100 - SLACK;
-  const narrow = lineWidth(text, NARROWEST);
-  if (narrow * tallest >= room) return { size: Math.floor((room / narrow) * 100) / 100, width: NARROWEST };
+  const narrow = lineWidth(text, narrowest);
+  if (narrow * tallest >= room) return { size: Math.floor((room / narrow) * 100) / 100, width: narrowest };
   let width = WIDEST;
   while (lineWidth(text, width) * tallest > room) width -= 1;
   return { size: tallest, width };
+}
+
+/**
+ * Breaks a description into at most four lines of poster lettering, for a dog
+ * with no photo: "curly dog, quite dirty" is CURLY DOG / QUITE / DIRTY.
+ */
+export function posterLines(text: string): string[] {
+  const words = text.replace(/[^\p{L}\p{N}'’ -]/gu, ' ').split(/\s+/).filter(Boolean);
+  for (let longest = 9; ; longest += 2) {
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.at(-1);
+      if (last !== undefined && last.length + 1 + word.length <= longest) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    if (lines.length <= 4) return lines;
+  }
 }

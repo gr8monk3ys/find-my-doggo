@@ -2,6 +2,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { dogPicture } from '../../../scripts/lib/dog-picture.mjs';
 import { OUTSIDE } from './env';
 
 let visitors = 0;
@@ -52,14 +53,18 @@ export async function emailTo(address: string, subject: RegExp): Promise<Email> 
 
 export const linkIn = (email: Email) => /https?:\/\/\S+/.exec(email.text)?.[0] ?? '';
 
-/** A big photo, as phones take them: 12 megapixels, and noisy so it does not compress to nothing. */
-export const bigPhoto = async () => ({
-  name: 'IMG_2041.jpg',
-  mimeType: 'image/jpeg',
-  buffer: await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#b07a45', noise: { type: 'gaussian', mean: 128, sigma: 40 } } })
-    .jpeg({ quality: 92 })
-    .toBuffer(),
-});
+/** A big photo, as phones take them: 12 megapixels, and grainy so it does not compress to nothing. */
+export const bigPhoto = async () => {
+  const grain = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 40 } } })
+    .png()
+    .toBuffer();
+  const dog = dogPicture({ coat: '#d6a868', ears: 'pointed', ear: '#3a2c22', muzzle: '#3a2c22', collar: '#c8102e', wall: '#9fc4b5' });
+  return {
+    name: 'IMG_2041.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await sharp(Buffer.from(dog)).resize(4000, 3000).composite([{ input: grain, blend: 'soft-light' }]).jpeg({ quality: 92 }).toBuffer(),
+  };
+};
 
 export async function fillPost(page: Page, kind: 'lost' | 'found', post: { looks: string; name?: string; place?: string; email: string; secret?: string }) {
   await page.goto(`/post?kind=${kind}`);

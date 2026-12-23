@@ -104,7 +104,8 @@ export default async function Dog({ params }: Props) {
             <p className="mt-3 bg-ink p-3 text-xl font-bold text-paper">Do not chase or call. This dog will run.</p>
           )}
           {post.approach === 'friendly' && <p className="mt-2">Comes to people. You can call it over.</p>}
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">{act}</div>
+          {/* On a phone these two stay under the thumb; a sighting can't wait for scrolling. */}
+          <div className="actions">{act}</div>
 
           {post.sample && <p className="mt-5 bg-ink p-3 font-bold text-paper">This is a sample, not a real dog.</p>}
 

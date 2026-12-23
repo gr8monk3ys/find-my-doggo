@@ -35,11 +35,11 @@
     scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
   }
-  /* Sheets of painted plywood: a seam every 40rem, and the grain of cheap paint. */
+  /* Sheets of painted plywood: seams and screws, staples from old posters, paint that faded around them. */
   body {
     background:
       url('/grain.svg'),
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, rgb(255 255 255 / 0.08) 2px 3px, transparent 3px 40rem),
+      url('/wall.svg') calc(50% + 20rem) 0,
       var(--color-wall);
     color: var(--color-ink);
     overflow-x: clip;
@@ -147,12 +147,12 @@
     z-index: 1;
     top: 0.5rem;
     left: 0.7rem;
-    width: 1.4rem;
-    height: 4px;
+    width: var(--staple, 1.6rem);
+    height: calc(var(--staple, 1.6rem) * 0.19);
     rotate: -28deg;
     border-radius: 1px;
-    background: linear-gradient(#fff, #aeb5bd 55%, #59626b);
-    box-shadow: 1px 2px 0 rgb(0 0 0 / 0.35);
+    background: linear-gradient(#fff, #c3c9cf 45%, #59626b);
+    box-shadow: 1px 2px 0 rgb(0 0 0 / 0.45);
     pointer-events: none;
   }
   .pinned::after {
@@ -172,6 +172,12 @@
     width: var(--ear);
     height: var(--ear);
     background: linear-gradient(to top right, color-mix(in srgb, var(--board) 60%, #000), color-mix(in srgb, var(--board) 82%, #fff));
+  }
+  /* Nobody lines a poster up with the last one. */
+  @media (min-width: 64rem) {
+    .hung > .pinned {
+      top: var(--drop, 0);
+    }
   }
   .pinned:has(:focus-visible) {
     outline: 4px solid var(--focus, var(--color-paper));
@@ -199,12 +205,19 @@
     background: rgb(255 255 255 / 0.09);
     color: var(--color-paper);
   }
+  /* Torn paper shows a white core along the rip. */
+  .scraps {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    filter: drop-shadow(1.5px 2px 0 rgb(255 255 255 / 0.85));
+  }
   .scrap {
     position: absolute;
-    width: 3.4rem;
-    height: 2.6rem;
+    width: clamp(4.5rem, 13cqi, 8rem);
+    height: clamp(3.2rem, 9cqi, 5.5rem);
     background: url('/grain.svg') var(--board, var(--color-lost));
-    clip-path: polygon(0 0, 100% 0, 88% 14%, 92% 26%, 70% 34%, 74% 48%, 52% 52%, 50% 70%, 34% 66%, 28% 88%, 12% 82%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 96% 9%, 87% 13%, 80% 25%, 68% 29%, 63% 37%, 50% 41%, 45% 53%, 33% 58%, 27% 72%, 17% 75%, 11% 90%, 0 100%);
   }
   .scrap-tl {
     top: 0;
@@ -218,8 +231,8 @@
   .scrap-br {
     right: 0;
     bottom: 0;
-    width: 2.2rem;
-    height: 1.6rem;
+    width: clamp(2.6rem, 7cqi, 4.5rem);
+    height: clamp(3rem, 8cqi, 5rem);
     scale: -1 -1;
   }
   .scrap::after {
@@ -235,6 +248,78 @@
   }
   .scrap-br::after {
     display: none;
+  }
+
+  /* A photo from home, held up where the poster was. */
+  .snapshot {
+    width: min(20rem, 80%);
+    flex: none;
+    align-self: flex-end;
+    rotate: 3deg;
+    background: var(--color-paper);
+    padding: 0.75rem 0.75rem 3rem;
+    box-shadow: 6px 8px 0 rgb(0 0 0 / 0.3);
+  }
+  @media (min-width: 64rem) {
+    .snapshot {
+      margin-top: -3.5rem;
+    }
+  }
+
+  /* A dog with no photo: its description, lettered in the poster's own colour. */
+  .no-photo {
+    container-type: inline-size;
+    display: grid;
+    aspect-ratio: 1;
+    width: 100%;
+    align-content: center;
+    overflow: hidden;
+    border: 0.4rem solid var(--color-ink);
+    background: var(--color-ink);
+    color: var(--board);
+  }
+
+  /* The poster beside the form. On a phone it is a strip, so the first question is on the first screen. */
+  .draft {
+    display: grid;
+    grid-template: 'photo kind' auto 'photo words' 1fr 'problem problem' auto / 8.5rem 1fr;
+    column-gap: 0.9rem;
+  }
+  @media (min-width: 64rem) {
+    .draft {
+      display: block;
+    }
+  }
+
+  /* The two things a stranger can do about this dog. */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .actions > .button {
+    padding-inline: 0.5rem;
+  }
+  @media (min-width: 64rem) {
+    .actions {
+      margin-top: 1.25rem;
+    }
+  }
+  @media (max-width: 63.99rem) {
+    .actions {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 1050;
+      border-top: 3px solid var(--color-ink);
+      background: var(--color-paper);
+      padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    }
+    .actions > :only-child {
+      grid-column: 1 / -1;
+    }
+    body:has(.actions) {
+      padding-bottom: 5.5rem;
+    }
   }
 
   /* Letters inside are sized by this box and not by the whole sheet. */
@@ -282,8 +367,9 @@
     overflow: hidden;
     border-left: 2px dashed var(--color-ink);
     background: url('/grain.svg') var(--board);
+    color: var(--color-ink);
     padding-block: 0.4rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.15;
     writing-mode: vertical-rl;

@@ -65,9 +65,11 @@ function Steps({ steps }: { steps: string[][] }) {
 
 export default function Help() {
   return (
-    <div className="page">
-      <h1>What to do, in order</h1>
-      <p className="mt-2">
+    <div className="wall">
+      <h1 className="fit pt-2 font-normal">
+        <Lettering text="What to do" tallest={20} /> <span className="sr-only">in order</span>
+      </h1>
+      <p className="mt-4 text-xl">
         <a href="#lost" className="link font-bold">
           I lost my dog
         </a>{' '}
@@ -77,68 +79,77 @@ export default function Help() {
         </a>
       </p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:gap-8">
-        <section id="lost" className="board board-lost p-5 sm:p-8" aria-labelledby="lost-title">
-          <h2 id="lost-title" className="fit font-normal">
-            <Lettering text="You lost" tallest={40} /> <Lettering text="your dog" tallest={40} />
-          </h2>
-          <Steps steps={LOST} />
-          <Link href="/post?kind=lost" className="button mt-7">
-            Post your lost dog
-          </Link>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
+        <section id="lost" className="pinned [--tilt:-0.4deg]" aria-labelledby="lost-title">
+          <div className="board board-lost p-5 sm:p-8">
+            <h2 id="lost-title" className="fit mr-5 font-normal">
+              <Lettering text="You lost" tallest={40} /> <Lettering text="your dog" tallest={40} />
+            </h2>
+            <Steps steps={LOST} />
+            <Link href="/post?kind=lost" className="button mt-7">
+              Post your lost dog
+            </Link>
+          </div>
         </section>
-        <section id="found" className="board board-found p-5 sm:p-8" aria-labelledby="found-title">
-          <h2 id="found-title" className="fit font-normal">
-            <Lettering text="You found" tallest={40} /> <Lettering text="a dog" tallest={40} />
-          </h2>
-          <Steps steps={FOUND} />
-          <Link href="/post?kind=found" className="button mt-7">
-            Post the dog you found
-          </Link>
+        <section id="found" className="pinned [--tilt:0.5deg] lg:mt-10" aria-labelledby="found-title">
+          <div className="board board-found p-5 sm:p-8">
+            <h2 id="found-title" className="fit mr-5 font-normal">
+              <Lettering text="You found" tallest={40} /> <Lettering text="a dog" tallest={40} />
+            </h2>
+            <Steps steps={FOUND} />
+            <Link href="/post?kind=found" className="button mt-7">
+              Post the dog you found
+            </Link>
+          </div>
         </section>
       </div>
 
-      <section className="mt-12" aria-labelledby="scams">
-        <h2 id="scams">People who say they have your dog and do not</h2>
-        <ul className="mt-3 grid list-disc gap-2 pl-5">
-          <li>
-            They want money first, by gift card, wire, crypto or a payment app. Do not pay before you have seen your
-            dog.
-          </li>
-          <li>
-            They say they are from a shelter and your dog is hurt. Look up the shelter’s number yourself and call it.
-          </li>
-          <li>They cannot send a photo, or cannot describe the detail you kept to yourself.</li>
-        </ul>
-      </section>
-
-      <section className="mt-12 text-base" aria-labelledby="sources">
-        <h2 id="sources">Where this advice comes from</h2>
-        <ul className="mt-2">
-          {[
-            ['https://www.akc.org/expert-advice/health/dog-lost-48-hours/', 'American Kennel Club: the first 48 hours'],
-            [
-              'https://www.humaneworld.org/en/resources/what-do-if-you-lose-your-pet',
-              'Humane World for Animals: if you lose your pet',
-            ],
-            [
-              'https://www.maddiesfund.org/what-you-dont-know-about-lost-pets-can-hurt-them.htm',
-              'Maddie’s Fund: Kat Albrecht on how lost dogs behave',
-            ],
-            [
-              'https://www.aaha.org/resources/what-to-do-if-you-find-a-lost-pet-a-step-by-step-guide/',
-              'American Animal Hospital Association: if you find a lost pet',
-            ],
-            ['https://consumer.ftc.gov/node/88448', 'Federal Trade Commission: people posing as animal shelters'],
-          ].map(([href, label]) => (
-            <li key={href}>
-              <a href={href} className="link inline-flex min-h-11 items-center">
-                {label}
-              </a>
+      <div className="page mt-10 max-w-none">
+        <section aria-labelledby="scams">
+          <h2 id="scams">People who say they have your dog and do not</h2>
+          <ul className="mt-3 grid list-disc gap-2 pl-5">
+            <li>
+              They want money first, by gift card, wire, crypto or a payment app. Do not pay before you have seen your
+              dog.
             </li>
-          ))}
-        </ul>
-      </section>
+            <li>
+              They say they are from a shelter and your dog is hurt. Look up the shelter’s number yourself and call it.
+            </li>
+            <li>They cannot send a photo, or cannot describe the detail you kept to yourself.</li>
+          </ul>
+        </section>
+
+        <section className="mt-12 text-base" aria-labelledby="sources">
+          <h2 id="sources">Where this advice comes from</h2>
+          <ul className="mt-2">
+            {[
+              [
+                'https://www.akc.org/expert-advice/health/dog-lost-48-hours/',
+                'American Kennel Club: the first 48 hours',
+              ],
+              [
+                'https://www.humaneworld.org/en/resources/what-do-if-you-lose-your-pet',
+                'Humane World for Animals: if you lose your pet',
+              ],
+              [
+                'https://www.maddiesfund.org/what-you-dont-know-about-lost-pets-can-hurt-them.htm',
+                'Maddie’s Fund: Kat Albrecht on how lost dogs behave',
+              ],
+              [
+                'https://www.aaha.org/resources/what-to-do-if-you-find-a-lost-pet-a-step-by-step-guide/',
+                'American Animal Hospital Association: if you find a lost pet',
+              ],
+              ['https://consumer.ftc.gov/node/88448', 'Federal Trade Commission: people posing as animal shelters'],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <a href={href} className="link inline-flex min-h-11 items-center">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

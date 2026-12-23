@@ -47,7 +47,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
   return (
     <div className="wall">
       <h1 className="fit pt-2 font-normal">
-        <Lettering text={kind ? `${kind} dogs` : 'Lost and found'} tallest={24} />
+        <Lettering text={kind ? `${kind} dogs` : 'All dogs'} tallest={22} />
       </h1>
 
       <nav className="mt-5 grid max-w-md grid-cols-3 gap-2" aria-label="Kind of post">
@@ -89,7 +89,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
       {posts.length > 0 ? (
         <div className="mt-6">
           <h2 className="sr-only">Posts</h2>
-          <PosterGrid posts={posts} />
+          <PosterGrid posts={posts} lead />
         </div>
       ) : (
         <div className="mt-6 max-w-2xl">

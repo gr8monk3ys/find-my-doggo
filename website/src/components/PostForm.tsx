@@ -66,11 +66,11 @@ export default function PostForm({
       {(state) => (
         <div className="grid items-start gap-8 lg:grid-cols-[22rem_1fr] lg:gap-14">
           <div className="pinned mx-1 mt-2 [--tilt:-0.8deg] lg:sticky lg:top-8">
-            <div className={`board board-${kind} p-4`}>
-              <div aria-hidden="true" className="fit mr-5">
+            <div className={`board board-${kind} draft p-3 lg:p-4`}>
+              <div aria-hidden="true" className="fit mr-5 [grid-area:kind]">
                 <Lettering text={lost ? 'Lost' : 'Found'} tallest={52} />
               </div>
-              <label className="mt-3 block cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus">
+              <label className="block cursor-pointer [grid-area:photo] lg:mt-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus">
                 {preview ? (
                   <Image
                     src={preview}
@@ -81,7 +81,7 @@ export default function PostForm({
                     className="aspect-square w-full object-cover"
                   />
                 ) : (
-                  <span className="grid aspect-[4/3] w-full place-items-center border-3 border-dashed border-ink bg-paper p-4 text-center text-xl font-bold">
+                  <span className="grid aspect-square w-full lg:aspect-[4/3] place-items-center border-3 border-dashed border-ink bg-paper p-4 text-center text-xl font-bold">
                     Add a photo
                   </span>
                 )}
@@ -96,8 +96,10 @@ export default function PostForm({
                   {...invalid(state, 'photo')}
                 />
               </label>
-              <Problem state={state} name="photo" />
-              <div className="mt-3" aria-hidden="true">
+              <div className="[grid-area:problem]">
+                <Problem state={state} name="photo" />
+              </div>
+              <div className="mt-2 [grid-area:words] lg:mt-3" aria-hidden="true">
                 {name.trim() && <Lettering text={name.trim()} tallest={34} />}
                 <p className="mt-2 leading-tight font-bold first-letter:uppercase">
                   {looks || 'What the dog looks like'}

@@ -38,6 +38,9 @@ Lost and found also differ in words on every poster, so colour is never the only
 - `Pinned` + `.board`: a sheet on the wall. Tilted by its id, so it hangs the same way every time.
   One corner is turned down. That dog-ear is also the logo.
 - `.page`: a plain white sheet. Forms and long reading go here, straight and still.
+- `.no-photo`: a dog with no photo gets its description lettered in a black square, so no poster is ever blank.
+- `PosterGrid` with `lead`: the nearest or newest dog hangs twice the size of the rest.
+- `.actions`: on a phone, "I saw this dog" and "I have this dog" stay under the thumb.
 - `HomeWall`: the bare patch where a poster was.
 - `TearOffTabs`: shares the dog. There is a plain Share button too.
 

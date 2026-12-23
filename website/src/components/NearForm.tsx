@@ -43,8 +43,8 @@ export default function NearForm({
   return (
     <form action="/dogs" className="grid gap-3">
       {kind && <input type="hidden" name="kind" value={kind} />}
-      <div className={full ? 'grid gap-3 md:grid-cols-[2fr_1fr_2fr]' : ''}>
-        <div>
+      <div className={full ? 'grid grid-cols-[2fr_3fr] gap-3 md:grid-cols-[2fr_1fr_2fr]' : ''}>
+        <div className="max-md:col-span-2">
           <label htmlFor="near-place" className="mb-1 block font-bold">
             Near
           </label>
@@ -68,7 +68,7 @@ export default function NearForm({
               <label htmlFor="q" className="mb-1 block font-bold">
                 Looks like
               </label>
-              <input id="q" name="q" className="field" defaultValue={words} placeholder="Brown terrier, red collar" />
+              <input id="q" name="q" className="field" defaultValue={words} placeholder="Brown terrier" />
             </div>
           </>
         )}
