@@ -36,7 +36,9 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: '5mb' } },
   // PGlite finds its WebAssembly next to its own files, which bundling would move.
   serverExternalPackages: ['@electric-sql/pglite'],
-  outputFileTracingIncludes: { '/**/opengraph-image*': ['node_modules/@fontsource/anybody/files/anybody-latin-900-normal.woff'] },
+  outputFileTracingIncludes: {
+    '/**/opengraph-image*': ['node_modules/@fontsource/anybody/files/anybody-latin-900-normal.woff', 'public/samples/*.jpg'],
+  },
   // Next 16 otherwise writes AGENTS.md/CLAUDE.md into website/ on every dev start.
   agentRules: false,
   poweredByHeader: false,

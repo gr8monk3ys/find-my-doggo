@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { fillWithSamples } from './samples';
 import { SCHEMA } from './schema';
 
 /**
@@ -21,7 +22,7 @@ export function isHostedDatabase(url = process.env.DATABASE_URL ?? ''): boolean 
 }
 
 async function connect(): Promise<Db> {
-  const url = process.env.DATABASE_URL?.trim() || LOCAL_FOLDER;
+  const url = process.env.DATABASE_URL?.trim() || (process.env.SAMPLE_BOARD === '1' ? 'memory://' : LOCAL_FOLDER);
 
   if (isHostedDatabase(url)) {
     const { Pool } = await import('pg');
@@ -47,11 +48,15 @@ async function connect(): Promise<Db> {
 // dev server re-evaluates modules on every edit.
 const store = globalThis as typeof globalThis & { __findMyDoggoDb?: Promise<Db> };
 
+/** A private preview: a board of sample dogs in memory, which forgets everything when the server stops. */
+export const isSampleBoard = () => process.env.SAMPLE_BOARD === '1' && !isHostedDatabase();
+
 /** The database, with its tables in place. */
 export function db(): Promise<Db> {
   store.__findMyDoggoDb ??= connect()
     .then(async (client) => {
       await client.exec(SCHEMA);
+      if (isSampleBoard()) await fillWithSamples(client);
       return client;
     })
     .catch((error) => {

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './globals.css';
 import Lettering from '@/components/Lettering';
+import { isSampleBoard } from '@/lib/db';
 import { poster, reading } from '@/lib/fonts';
 import { siteUrl } from '@/lib/site';
 
@@ -9,6 +10,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: 'Find My Doggo: lost and found dogs near you', template: '%s | Find My Doggo' },
   description: 'Post a lost or found dog, print a poster, and hear from people nearby. Free, with no account.',
+  // A preview full of sample dogs has no business in a search result.
+  robots: isSampleBoard() ? { index: false, follow: false } : undefined,
   openGraph: { type: 'website', siteName: 'Find My Doggo' },
 };
 

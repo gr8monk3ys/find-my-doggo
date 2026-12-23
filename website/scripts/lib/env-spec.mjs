@@ -110,6 +110,13 @@ export const ENV_VARS = [
     validate: (value) => (HTTP_URL.test(value) && value.includes('{z}') ? null : 'is not a tile address with {z}, {x} and {y}'),
   },
   {
+    name: 'SAMPLE_BOARD',
+    requiredIn: [],
+    purpose: 'Set to 1 for a private preview: a board of sample dogs in memory, hidden from search engines.',
+    without: 'The board shows only what people posted. Ignored with a hosted database.',
+    advise: (value, target) => (value === '1' && target === 'production' ? 'does nothing once DATABASE_URL is a hosted database' : null),
+  },
+  {
     name: 'NEXT_PUBLIC_SITE_URL',
     requiredIn: [],
     purpose: 'The site’s own address, used in emails, posters and shared links.',
