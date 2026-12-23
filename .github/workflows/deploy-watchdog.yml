@@ -15,12 +15,12 @@ name: Deploy Watchdog
 # Deployment records are six from March 2019, when the original app ran on
 # Heroku (environment "find-my-doggo", `production_environment: false`; that
 # app is long gone). Until the owner connects Vercel (docs/LAUNCH_CHECKLIST.md,
-# step 1) the verify job emits a warning and PASSES rather than paging anyone
+# step 6) the verify job emits a warning and PASSES rather than paging anyone
 # daily about a known state. The moment a Vercel deployment has ever existed,
 # a missing or failed one becomes a hard failure, as it should.
 #
 # The second job runs only once the repository variable PRODUCTION_URL is set
-# (checklist step 11): website/scripts/smoke.mjs fetches the public pages,
+# (checklist step 7): website/scripts/smoke.mjs fetches the public pages,
 # robots.txt, the sitemap and /api/health, and fails on any non-2xx or a health
 # status other than "ok". Read-only; it never posts a form.
 
@@ -139,7 +139,7 @@ jobs:
 
   smoke:
     name: Read-only smoke against PRODUCTION_URL
-    # The repository variable is set in checklist step 11; until then there is
+    # The repository variable is set in checklist step 7; until then there is
     # nothing to fetch and the job is skipped, not failed.
     if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-latest
