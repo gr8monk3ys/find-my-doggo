@@ -1,74 +1,135 @@
 import { z } from 'zod';
+import { publicPlace, roundPoint } from './place-text';
 
-const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
-/** One email rule for every form: trimmed, lower-cased, RFC-shaped, 254 chars. */
-export const emailSchema = z.string().trim().toLowerCase().pipe(z.email()).pipe(z.string().max(254));
+/** Empty form fields mean "not given". */
+const optional = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep ${label} under ${max} characters.`)
+    .optional()
+    .transform((value) => value || null);
 
-/** The same rule, but an empty field means "none given" rather than an error. */
-export const optionalEmailSchema = z.preprocess(
+const required = (min: number, max: number, missing: string) =>
+  z.string({ error: missing }).trim().min(min, missing).max(max, `Keep this under ${max} characters.`);
+
+const choice = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .enum(values)
+    .or(z.literal(''))
+    .optional()
+    .transform((value) => (value || null) as T[number] | null);
+
+export const emailField = z
+  .string({ error: 'Enter your email address.' })
+  .trim()
+  .toLowerCase()
+  .max(254, 'That email address is too long.')
+  .pipe(z.email('Enter an email address like name@example.com.'));
+
+const optionalEmail = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  emailSchema.optional(),
+  emailField.optional().transform((value) => value ?? null),
 );
 
-export const reportSchema = z.object({
-  // Reporters often do not know a found dog's name, so this is optional and
-  // normalised to "Unknown" rather than rejected.
-  name: z.string().trim().max(60).optional().transform((v) => (v ? v : 'Unknown')),
-  breed: trimmed(2, 60),
-  color: trimmed(2, 60),
-  description: trimmed(10, 2000),
-  status: z.enum(['lost', 'found']),
-  address: trimmed(3, 200),
-  contactEmail: emailSchema,
-  contactPhone: z.string().trim().max(30).optional().transform((v) => v || undefined),
-});
+/** Where and when, shared by posts and sightings. */
+const whereAndWhen = {
+  place: required(2, 120, 'Say where: a street, park or town.').transform(publicPlace),
+  lat: z.coerce.number().min(-90).max(90).optional().catch(undefined),
+  lng: z.coerce.number().min(-180).max(180).optional().catch(undefined),
+  /** From <input type="datetime-local">: the visitor's own clock, with no time zone. */
+  seenLocal: z
+    .string({ error: 'Say when.' })
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, 'Pick a date and time.'),
+  utcOffset: z.coerce.number().int().min(-840).max(840).catch(0),
+};
 
-export type ReportInput = z.infer<typeof reportSchema>;
-
-export const messageSchema = z.object({
-  name: trimmed(1, 80),
-  email: emailSchema,
-  subject: trimmed(3, 150),
-  message: trimmed(10, 5000),
-  dogId: z.string().trim().max(64).optional(),
-});
-
-export type MessageInput = z.infer<typeof messageSchema>;
-
-export const feedbackSchema = z.object({
-  // The path the dialog was opened from, so a note can be read in context.
-  page: z.string().trim().max(200).startsWith('/', 'Page must be a path on this site.'),
-  message: trimmed(10, 2000),
-  email: optionalEmailSchema,
-});
-
-export type FeedbackInput = z.infer<typeof feedbackSchema>;
-
-export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-
-/**
- * Validates an uploaded photo. Returns an error string rather than throwing so
- * callers can fold it into the same field-error shape as the zod issues.
- */
-export function validateImage(file: File): string | null {
-  if (file.size === 0) return 'The uploaded photo is empty.';
-  if (file.size > IMAGE_MAX_BYTES) {
-    return `Photo must be ${Math.floor(IMAGE_MAX_BYTES / 1024 / 1024)}MB or smaller.`;
-  }
-  if (!(IMAGE_MIME_TYPES as readonly string[]).includes(file.type)) {
-    return 'Photo must be a JPEG, PNG, or WebP image.';
-  }
-  return null;
+interface RawWhereAndWhen {
+  lat?: number;
+  lng?: number;
+  seenLocal: string;
+  utcOffset: number;
 }
 
-/** Flattens zod issues into `{ field: message }` for rendering next to inputs. */
-export function fieldErrors(error: z.ZodError): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || '_';
-    if (!(key in out)) out[key] = issue.message;
+function resolveWhereAndWhen<T extends RawWhereAndWhen>(raw: T, ctx: z.RefinementCtx) {
+  const { lat, lng, seenLocal, ...rest } = raw;
+  const seenAt = new Date(Date.parse(`${seenLocal.slice(0, 16)}Z`) - raw.utcOffset * 60_000);
+  const now = Date.now();
+  if (Number.isNaN(seenAt.getTime())) {
+    ctx.addIssue({ code: 'custom', path: ['seenLocal'], message: 'Pick a date and time.' });
+    return z.NEVER;
   }
+  // Phones' clocks disagree a little; more than that is a mistake.
+  if (seenAt.getTime() > now + 10 * 60_000) {
+    ctx.addIssue({ code: 'custom', path: ['seenLocal'], message: 'That time has not happened yet.' });
+    return z.NEVER;
+  }
+  if (seenAt.getTime() < now - 365 * 24 * 60 * 60_000) {
+    ctx.addIssue({ code: 'custom', path: ['seenLocal'], message: 'That is more than a year ago.' });
+    return z.NEVER;
+  }
+  return { ...rest, seenAt, at: lat !== undefined && lng !== undefined ? roundPoint({ lat, lng }) : null };
+}
+
+const postFields = {
+  name: optional(24, 'the name'),
+  looks: required(3, 60, 'Say what the dog looks like, for example "small brown terrier".'),
+  size: choice(['small', 'medium', 'large']),
+  wearing: optional(80, 'this'),
+  details: optional(1000, 'this'),
+  approach: choice(['friendly', 'shy']),
+  secret: optional(200, 'this'),
+  ...whereAndWhen,
+};
+
+export const postSchema = z
+  .object({ kind: z.enum(['lost', 'found'], { error: 'Choose lost or found.' }), email: emailField, ...postFields })
+  .transform(resolveWhereAndWhen);
+export type PostInput = z.output<typeof postSchema>;
+
+export const editSchema = z.object(postFields).transform(resolveWhereAndWhen);
+
+export const sightingSchema = z.object({ note: optional(500, 'the note'), ...whereAndWhen }).transform(resolveWhereAndWhen);
+export type SightingInput = z.output<typeof sightingSchema>;
+
+const body = required(2, 2000, 'Write a message.');
+
+export const firstMessageSchema = z.object({
+  name: required(1, 60, 'Enter your name.'),
+  email: optionalEmail,
+  body,
+});
+
+export const replySchema = z.object({ body });
+
+export const REPORT_REASONS = {
+  fake: 'It is not a real dog, or not their dog',
+  scam: 'They asked for money or a code',
+  offensive: 'The photo or words are offensive',
+  private: 'It shows somebody’s private details',
+  other: 'Something else',
+} as const;
+
+export const reportSchema = z.object({
+  reason: z.enum(Object.keys(REPORT_REASONS) as [keyof typeof REPORT_REASONS], { error: 'Choose a reason.' }),
+  note: optional(500, 'the note'),
+});
+
+export const contactSchema = z.object({
+  name: required(1, 60, 'Enter your name.'),
+  email: emailField,
+  body,
+});
+
+export const emailOnlySchema = z.object({ email: emailField });
+
+export type FieldErrors = Record<string, string>;
+
+/** The first problem with each field, to show beside its input. */
+export function fieldErrors(error: z.ZodError): FieldErrors {
+  const out: FieldErrors = {};
+  for (const issue of error.issues) out[issue.path.join('.') || 'form'] ??= issue.message;
   return out;
 }

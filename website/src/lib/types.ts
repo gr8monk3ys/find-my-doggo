@@ -1,30 +1,73 @@
-export type DogStatus = 'lost' | 'found' | 'reunited';
+export type Kind = 'lost' | 'found';
+export type Size = 'small' | 'medium' | 'large';
+export type Approach = 'friendly' | 'shy';
 
-/** A dog as returned by the public API. Contact details are deliberately absent. */
-export interface Dog {
+export interface Point {
+  lat: number;
+  lng: number;
+}
+
+/** A post as anyone may see it. The email and the held-back detail are not here. */
+export interface PublicPost {
   id: string;
-  name: string;
-  breed: string;
-  color: string;
-  description: string;
-  status: DogStatus;
-  imageUrl: string | null;
-  location: {
-    address: string;
-    lat: number | null;
-    lng: number | null;
-  };
-  dateReported: string;
+  kind: Kind;
+  /** Null when nobody knows it, which is normal for a found dog. */
+  name: string | null;
+  looks: string;
+  size: Size | null;
+  wearing: string | null;
+  details: string | null;
+  approach: Approach | null;
+  place: string;
+  at: Point | null;
+  seenAt: Date;
+  /** Minutes the poster's clock was ahead of UTC, so times read as they were there. */
+  utcOffset: number;
+  photoUrl: string | null;
+  sample: boolean;
+  createdAt: Date;
+  home: boolean;
 }
 
-/** A dog including the reporter's contact details. Server-side only. */
-export interface DogWithContact extends Dog {
-  contactEmail: string;
-  contactPhone: string | null;
+/** Everything about a post. Server only, for its owner and for our own mail. */
+export interface OwnedPost extends PublicPost {
+  email: string;
+  secret: string | null;
+  confirmed: boolean;
+  hidden: boolean;
+  expiresAt: Date;
 }
 
-export interface DogListFilters {
-  status?: DogStatus;
-  query?: string;
-  limit?: number;
+export interface NearbyPost extends PublicPost {
+  /** Null when no place was searched for. */
+  miles: number | null;
+}
+
+export interface Sighting {
+  id: string;
+  place: string;
+  at: Point | null;
+  seenAt: Date;
+  note: string | null;
+}
+
+export interface Message {
+  id: string;
+  fromOwner: boolean;
+  body: string;
+  createdAt: Date;
+}
+
+export interface Thread {
+  id: string;
+  postId: string;
+  visitorName: string;
+  visitorEmail: string | null;
+  closed: boolean;
+}
+
+export interface ThreadSummary extends Thread {
+  lastBody: string;
+  lastAt: Date;
+  unread: boolean;
 }
