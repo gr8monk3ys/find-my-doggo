@@ -27,11 +27,13 @@ const write = (links: Remembered[]) => {
   }
 };
 
+// Only our own private pages: storage is not a place to trust a URL from.
+const ours = (link: Partial<Remembered> | null): link is Remembered => /^\/(manage|talk)\//.test(String(link?.href));
+
 const parse = (raw: string): Remembered[] => {
   try {
-    const list: unknown = JSON.parse(raw);
-    // Only our own private pages: storage is not a place to trust a URL from.
-    return Array.isArray(list) ? list.filter((l) => typeof l?.href === 'string' && /^\/(manage|talk)\//.test(l.href)) : [];
+    const list = JSON.parse(raw) as unknown;
+    return Array.isArray(list) ? (list as (Partial<Remembered> | null)[]).filter(ours) : [];
   } catch {
     return [];
   }

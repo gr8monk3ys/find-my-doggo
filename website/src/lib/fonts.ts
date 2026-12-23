@@ -7,7 +7,7 @@ import localFont from 'next/font/local';
  * everything people read.
  */
 export const poster = localFont({
-  src: '../../node_modules/@fontsource-variable/anybody/files/anybody-latin-full-normal.woff2',
+  src: '../../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2',
   weight: '100 900',
   display: 'block',
   variable: '--font-anybody',
