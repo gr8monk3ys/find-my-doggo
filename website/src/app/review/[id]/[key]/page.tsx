@@ -16,7 +16,7 @@ export default async function Review({ params }: { params: Promise<{ id: string;
   const post = await getOwnedPost(id);
   if (!post) {
     return (
-      <div className="page pt-6">
+      <div className="page">
         <h1>This post is gone</h1>
         <p className="mt-2">It was taken down or deleted, with its photo and messages.</p>
       </div>
@@ -24,11 +24,14 @@ export default async function Review({ params }: { params: Promise<{ id: string;
   }
   const reports = await listReports(id);
   return (
-    <div className="page pt-6">
+    <div className="page">
       <h1>Keep this post?</h1>
       <p className="mt-2">{post.hidden ? 'It is hidden until you decide.' : 'It is on the board now.'}</p>
       <div className="mt-6 grid gap-8 md:grid-cols-[20rem_1fr]">
-        <Poster post={post} />
+        <div>
+          <h2 className="sr-only">The post</h2>
+          <Poster post={post} />
+        </div>
         <div>
           {post.details && <p className="mb-6 whitespace-pre-line">{post.details}</p>}
           <h2>Reports</h2>

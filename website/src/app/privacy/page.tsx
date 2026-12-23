@@ -34,13 +34,15 @@ const SECTIONS: [string, string[]][] = [
   ],
   [
     'Bad posts',
-    [`Every post has a report link. When ${REPORTS_TO_HIDE} people report a post, it is hidden until a person has looked at it.`],
+    [
+      `Every post has a report link. When ${REPORTS_TO_HIDE} people report a post, it is hidden until a person has looked at it.`,
+    ],
   ],
 ];
 
 export default function Privacy() {
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>Privacy</h1>
       {SECTIONS.map(([title, lines]) => (
         <section key={title} className="mt-8">

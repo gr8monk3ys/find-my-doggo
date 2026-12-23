@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './globals.css';
+import Lettering from '@/components/Lettering';
 import { poster, reading } from '@/lib/fonts';
 import { siteUrl } from '@/lib/site';
 
@@ -27,12 +28,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${poster.variable} ${reading.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <a href="#main" className="button sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[1100]">
+        <a
+          href="#main"
+          className="button sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[1100]"
+        >
           Skip to the page
         </a>
         <header className="no-print">
-          <nav className="page flex min-h-16 items-center justify-between gap-4" aria-label="Main">
-            <Link href="/" className="flex items-center gap-2 font-extrabold whitespace-nowrap">
+          <nav className="wall flex min-h-16 items-center justify-between gap-4" aria-label="Main">
+            <Link href="/" className="flex min-h-11 items-center gap-2 font-extrabold whitespace-nowrap">
               <Mark />
               Find My Doggo
             </Link>
@@ -49,8 +53,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main id="main" className="grow">
           {children}
         </main>
-        <footer className="no-print mt-20 bg-pavement py-8 text-base">
-          <div className="page flex flex-wrap gap-x-6 gap-y-1">
+        <footer className="no-print wall mt-16 pb-10 text-base">
+          {/* Every painted hoarding says it. */}
+          <div className="fit text-stencil" aria-hidden="true">
+            <Lettering text="Post no bills" tallest={16} />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
             {[
               ['/manage', 'Find my post again'],
               ['/contact', 'Contact'],
@@ -61,8 +69,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 {label}
               </Link>
             ))}
-            <p className="w-full pt-2 text-quiet">
-              Free to use. Made by{' '}
+            <p className="w-full pt-2">
+              Dogs only. Free to use. Made by{' '}
               <a href="https://lscaturchio.xyz" className="link">
                 Lorenzo Scaturchio
               </a>

@@ -16,11 +16,11 @@ export default async function Sent({ params }: { params: Promise<{ id: string; d
   const matches = await possibleMatches(post);
 
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>One step left: check your email</h1>
       <p className="mt-3 text-xl">
-        We sent a link to <strong className="break-all">{post.email}</strong>. Open it and press the button, and your post goes
-        up. Look in spam if it is not there in a minute.
+        We sent a link to <strong className="break-all">{post.email}</strong>. Open it and press the button, and your
+        post goes up. Look in spam if it is not there in a minute.
       </p>
 
       <section className="mt-8 max-w-2xl bg-pavement p-4" aria-labelledby="fix">
@@ -38,7 +38,9 @@ export default async function Sent({ params }: { params: Promise<{ id: string; d
       {matches.length > 0 && (
         <section className="mt-12" aria-labelledby="matches">
           <h2 id="matches">
-            {post.kind === 'lost' ? 'Dogs found near there. Is one of them yours?' : 'Dogs missing near there. Is it one of these?'}
+            {post.kind === 'lost'
+              ? 'Dogs found near there. Is one of them yours?'
+              : 'Dogs missing near there. Is it one of these?'}
           </h2>
           <div className="mt-4">
             <PosterGrid posts={matches} />

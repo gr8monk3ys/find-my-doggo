@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Lettering from '@/components/Lettering';
 import Map from '@/components/Map';
 import NearForm from '@/components/NearForm';
 import { headline, PosterGrid } from '@/components/Poster';
@@ -36,7 +37,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
       <Link
         href={`/dogs?${query}`}
         aria-current={kind === value ? 'page' : undefined}
-        className={`choice ${kind === value ? 'bg-ink text-paper' : ''}`}
+        className={`choice ${kind === value ? 'bg-ink text-paper' : value === 'lost' ? 'bg-lost' : value === 'found' ? 'bg-found' : ''}`}
       >
         {label}
       </Link>
@@ -44,8 +45,10 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
   };
 
   return (
-    <div className="page pt-6">
-      <h1>{kind === 'lost' ? 'Lost dogs' : kind === 'found' ? 'Found dogs' : 'Lost and found dogs'}</h1>
+    <div className="wall">
+      <h1 className="fit pt-2 font-normal">
+        <Lettering text={kind ? `${kind} dogs` : 'Lost and found'} tallest={24} />
+      </h1>
 
       <nav className="mt-5 grid max-w-md grid-cols-3 gap-2" aria-label="Kind of post">
         {tab(undefined, 'All')}
@@ -53,7 +56,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
         {tab('found', 'Found')}
       </nav>
 
-      <div className="mt-6 bg-pavement p-4">
+      <div className="page mt-4 max-w-none p-4 md:p-6">
         <NearForm full kind={kind} near={typed} words={words} distance={String(miles)} key={JSON.stringify(search)} />
       </div>
 
@@ -67,8 +70,10 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
 
       {pinned.length > 0 && (
         <details className="mt-4">
-          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold">Show them on a map</summary>
-          <div className="mt-2 h-[60vh] border-3 border-ink">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold">
+            Show them on a map
+          </summary>
+          <div className="mt-2 h-[60vh] border-3 border-ink text-ink">
             <Map
               pins={pinned.map((post) => ({
                 at: post.at as Point,
@@ -83,6 +88,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<Se
 
       {posts.length > 0 ? (
         <div className="mt-6">
+          <h2 className="sr-only">Posts</h2>
           <PosterGrid posts={posts} />
         </div>
       ) : (

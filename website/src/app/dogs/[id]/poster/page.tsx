@@ -27,13 +27,13 @@ export default async function PosterPage({
   const colour = post.kind === 'lost' ? 'yellow' : 'pink';
 
   return (
-    <div className="page pt-6 print:max-w-none print:p-0">
+    <div className="page print:m-0 print:max-w-none print:p-0 print:shadow-none">
       <div className="no-print">
         <h1>Print the poster</h1>
         <p className="mt-2">
-          Bright paper is what people notice from a car. Print the plain one on neon {colour} paper if you can, and put it at the
-          busiest corners near where the dog was {post.kind === 'lost' ? 'last seen' : 'found'}. Ask before you put one on private
-          property.
+          Bright paper is what people notice from a car. Print the plain one on neon {colour} paper if you can, and put
+          it at the busiest corners near where the dog was {post.kind === 'lost' ? 'last seen' : 'found'}. Ask before
+          you put one on private property.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <PrintButton />
@@ -44,10 +44,11 @@ export default async function PosterPage({
       </div>
 
       <div
-        className={`board mx-auto mt-6 max-w-[7.7in] p-[4cqi] print:mt-0 print:p-3 ${white ? 'border-4 border-ink [--board:var(--color-paper)]' : `board-${post.kind}`}`}
+        className={`board mx-auto mt-6 max-w-[7.7in] p-[4cqi] print:mt-0 print:flex print:h-[10.15in] print:max-w-none print:flex-col print:p-3 ${white ? 'border-4 border-ink [--board:var(--color-paper)]' : `board-${post.kind}`}`}
       >
-        <Lettering text={`${headline(post)} dog`} tallest={30} />
-        <div className="mx-auto mt-3 w-[62cqi]">
+        <Lettering text={`${headline(post)} dog`} tallest={34} />
+        {/* On paper the photo takes whatever height the words leave, so it is always one sheet. */}
+        <div className="mx-auto mt-3 w-[62cqi] print:flex print:min-h-0 print:w-full print:flex-1 print:justify-center print:[&>div]:h-full print:[&>div]:w-auto">
           <DogPhoto post={post} sizes="7in" priority />
         </div>
         <div className="mt-3">{post.name && <Lettering text={post.name} tallest={17} />}</div>
@@ -58,12 +59,19 @@ export default async function PosterPage({
               {post.kind === 'lost' ? 'Last seen' : 'Found'} {clock(post.seenAt, post.utcOffset)}, {post.place}
             </p>
             {post.kind === 'lost' && post.approach !== 'friendly' && (
-              <p className="mt-1 inline-block bg-ink px-2 text-[5cqi] leading-snug font-extrabold text-paper">Do not chase</p>
+              <p className="mt-1 inline-block bg-ink px-2 text-[5cqi] leading-snug font-extrabold text-paper">
+                Do not chase
+              </p>
             )}
             <p className="mt-1 text-[3.2cqi] leading-snug font-extrabold break-all">{short}</p>
           </div>
           {/* The library draws this from our own URL; no visitor text goes into it. */}
-          <div className="w-[17cqi] shrink-0 bg-paper p-1.5" role="img" aria-label="Code that opens this post" dangerouslySetInnerHTML={{ __html: code }} />
+          <div
+            className="w-[17cqi] shrink-0 bg-paper p-1.5"
+            role="img"
+            aria-label="Code that opens this post"
+            dangerouslySetInnerHTML={{ __html: code }}
+          />
         </div>
         <div className="mt-3 grid grid-cols-8 border-t-2 border-dashed border-ink" aria-hidden="true">
           {Array.from({ length: 8 }, (_, tab) => (

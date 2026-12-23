@@ -13,7 +13,7 @@ export default async function Saw({ params }: { params: Promise<{ id: string }> 
   const post = await getPublicPost((await params).id);
   if (!post || post.kind !== 'lost' || post.home) notFound();
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>Where did you see {dogName(post)}?</h1>
       <p className="mt-2 mb-7">
         Only the owner is told. We do not show sightings to everyone, because a crowd can scare a lost dog further away.{' '}

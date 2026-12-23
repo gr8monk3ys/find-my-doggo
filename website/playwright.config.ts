@@ -16,9 +16,10 @@ export default defineConfig({
   // One at a time: the local database is one Postgres in one process.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  // No second tries: a test that sometimes fails is a bug to find.
+  retries: 0,
   reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list']],
-  use: { baseURL: SITE, trace: 'on-first-retry', launchOptions: { executablePath }, timezoneId: 'America/Los_Angeles' },
+  use: { baseURL: SITE, trace: 'retain-on-failure', launchOptions: { executablePath }, timezoneId: 'America/Los_Angeles' },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },

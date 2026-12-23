@@ -12,7 +12,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   if (!post || post.home) notFound();
   const lost = post.kind === 'lost';
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>{lost ? `You have ${dogName(post)}?` : `Is ${dogName(post)} yours?`}</h1>
       <p className="mt-2 mb-7">
         {lost
@@ -30,9 +30,16 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
             label: 'Message',
             type: 'long',
             max: 2000,
-            hint: lost ? 'Is the dog safe? Where can you meet? A public place is best.' : 'When and where it went missing, and how to tell it is yours.',
+            hint: lost
+              ? 'Is the dog safe? Where can you meet? A public place is best.'
+              : 'When and where it went missing, and how to tell it is yours.',
           },
-          { name: 'email', label: 'Your email, if you want to know when they answer', type: 'email', hint: 'They will not see it. Without it, keep the page you get next.' },
+          {
+            name: 'email',
+            label: 'Your email, if you want to know when they answer',
+            type: 'email',
+            hint: 'They will not see it. Without it, keep the page you get next.',
+          },
         ]}
       />
     </div>

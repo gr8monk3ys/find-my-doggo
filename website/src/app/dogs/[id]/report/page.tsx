@@ -12,7 +12,7 @@ export default async function Report({ params }: { params: Promise<{ id: string 
   const post = await getPublicPost((await params).id);
   if (!post) notFound();
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>What is wrong with the post about {dogName(post)}?</h1>
       <p className="mt-2 mb-7">The person who wrote it is not told who reported it.</p>
       <SimpleForm

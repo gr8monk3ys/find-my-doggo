@@ -50,6 +50,7 @@ test('a post with mistakes says what to fix and keeps what was typed', async ({ 
 test('a wrong email can be fixed before the post goes up', async ({ page }) => {
   await fillPost(page, 'lost', { looks: 'old black labrador', name: 'Tar', email: someone('typo') });
   await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One step left: check your email');
   const right = someone('right');
   await page.getByLabel('Your email').fill(right);
   await page.getByRole('button', { name: 'Send it again' }).click();
@@ -62,7 +63,8 @@ test('search: near a place, by words, and a town with two answers', async ({ pag
   await page.getByLabel('Near').fill('Echo Park');
   await page.getByRole('button', { name: 'Show dogs' }).click();
   await expect(page.getByText(/within 25 miles, nearest first/)).toBeVisible();
-  await expect(page.locator('main article').first()).toContainText('Biscuit');
+  await expect(page.locator('main article').first()).toContainText('right here');
+  await expect(page.locator('main article').filter({ hasText: 'Biscuit' })).toContainText(/0\.\d mi away/);
   await page.getByText('Show them on a map').click();
   await expect(page.locator('.pin').first()).toBeVisible();
   await looksRight(page, 'dogs-near-map');

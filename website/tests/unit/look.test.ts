@@ -23,6 +23,8 @@ describe('colours', () => {
     ['ink', 'lost', 7],
     ['ink', 'found', 7],
     ['ink', 'pavement', 7],
+    ['paper', 'wall', 7],
+    ['stencil', 'wall', 3],
     ['quiet', 'paper', 7],
     ['quiet', 'pavement', 4.5],
     ['alarm', 'paper', 4.5],

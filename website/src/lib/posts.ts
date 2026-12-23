@@ -57,6 +57,7 @@ function toOwned(row: Row): OwnedPost {
     confirmed: row.confirmed_at !== null,
     hidden: row.hidden_at !== null,
     expiresAt: row.expires_at as Date,
+    homeAt: row.home_at as Date | null,
   };
 }
 
@@ -99,13 +100,15 @@ export interface BoardSearch {
   near?: Point;
   miles?: number;
   limit?: number;
+  withHome?: boolean;
 }
 
 /** The board: nearest first when a place is given, newest first otherwise. */
 export async function searchBoard(search: BoardSearch = {}): Promise<NearbyPost[]> {
   const params: unknown[] = [];
   const bind = (value: unknown) => `$${params.push(value)}`;
-  const where = [ON_BOARD];
+  // A dog that got home keeps its place on the front page for two weeks, as good news.
+  const where = [search.withHome ? VISIBLE : ON_BOARD];
   let miles = 'NULL::double precision';
 
   if (search.kind) where.push(`p.kind = ${bind(search.kind)}`);

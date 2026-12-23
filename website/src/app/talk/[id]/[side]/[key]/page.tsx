@@ -26,11 +26,14 @@ export default async function Talk({ params }: { params: Promise<{ id: string; s
   const them = mine ? thread.visitorName : post.kind === 'lost' ? 'The owner' : 'The finder';
 
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <RememberLink id={id} href={paths.talk(id, side)} label={`Conversation about ${name}`} />
       <h1>{mine ? `${thread.visitorName}, about ${name}` : `About ${name}`}</h1>
       <p className="mt-2">
-        <Link href={mine ? paths.manage(post.id) : paths.post(post.id)} className="link inline-flex min-h-11 items-center font-bold">
+        <Link
+          href={mine ? paths.manage(post.id) : paths.post(post.id)}
+          className="link inline-flex min-h-11 items-center font-bold"
+        >
           {mine ? 'Back to your post' : 'See the post'}
         </Link>
       </p>
@@ -46,7 +49,10 @@ export default async function Talk({ params }: { params: Promise<{ id: string; s
         {messages.map((message) => {
           const ours = message.fromOwner === mine;
           return (
-            <li key={message.id} className={`max-w-[85%] p-3 ${ours ? 'justify-self-end bg-ink text-paper' : 'justify-self-start bg-pavement'}`}>
+            <li
+              key={message.id}
+              className={`max-w-[85%] p-3 ${ours ? 'justify-self-end bg-ink text-paper' : 'justify-self-start bg-pavement'}`}
+            >
               <p className="text-base font-bold">
                 {ours ? 'You' : them}, {ago(message.createdAt)}
               </p>

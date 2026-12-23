@@ -7,11 +7,11 @@ export const metadata: Metadata = { title: 'Contact' };
 
 export default function Contact() {
   return (
-    <div className="page pt-6">
+    <div className="page page-slim">
       <h1>Contact</h1>
       <p className="mt-2 mb-7">
-        For problems with the site or a post. We cannot help look for a dog, and to reach somebody who posted one, use the
-        buttons on their post. You can also write to{' '}
+        For problems with the site or a post. We cannot help look for a dog, and to reach somebody who posted one, use
+        the buttons on their post. You can also write to{' '}
         <a href={`mailto:${supportEmail()}`} className="link font-bold break-all">
           {supportEmail()}
         </a>

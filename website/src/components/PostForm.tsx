@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { type ChangeEvent, useEffect, useState } from 'react';
 import type { FormState } from '@/lib/types';
 import Form, { BotTrap, invalid, Label, Problem } from '@/components/Form';
@@ -64,35 +65,45 @@ export default function PostForm({
     >
       {(state) => (
         <div className="grid items-start gap-8 lg:grid-cols-[22rem_1fr] lg:gap-14">
-          <div className={`board board-${kind} p-4 lg:sticky lg:top-24`}>
-            <div aria-hidden="true">
-              <Lettering text={lost ? 'Lost' : 'Found'} />
-            </div>
-            <label className="mt-3 block cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus">
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a file still on this phone
-                <img src={preview} alt="The photo you chose" className="aspect-square w-full object-cover" />
-              ) : (
-                <span className="grid aspect-[4/3] w-full place-items-center border-3 border-dashed border-ink bg-paper p-4 text-center text-xl font-bold">
-                  Add a photo
-                </span>
-              )}
-              {preview && <span className="mt-2 block text-center font-bold underline">Change the photo</span>}
-              <input
-                type="file"
-                name="photo"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={choosePhoto}
-                aria-label={preview ? 'Change the photo' : 'Add a photo'}
-                {...invalid(state, 'photo')}
-              />
-            </label>
-            <Problem state={state} name="photo" />
-            <div className="mt-3" aria-hidden="true">
-              {name.trim() && <Lettering text={name.trim()} tallest={24} />}
-              <p className="mt-2 leading-tight font-bold first-letter:uppercase">{looks || 'What the dog looks like'}</p>
-              <p className="leading-snug">{place || (lost ? 'Where it was last seen' : 'Where you found it')}</p>
+          <div className="pinned mx-1 mt-2 [--tilt:-0.8deg] lg:sticky lg:top-8">
+            <div className={`board board-${kind} p-4`}>
+              <div aria-hidden="true" className="fit mr-5">
+                <Lettering text={lost ? 'Lost' : 'Found'} tallest={52} />
+              </div>
+              <label className="mt-3 block cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus">
+                {preview ? (
+                  <Image
+                    src={preview}
+                    alt="The photo you chose"
+                    width={704}
+                    height={704}
+                    unoptimized
+                    className="aspect-square w-full object-cover"
+                  />
+                ) : (
+                  <span className="grid aspect-[4/3] w-full place-items-center border-3 border-dashed border-ink bg-paper p-4 text-center text-xl font-bold">
+                    Add a photo
+                  </span>
+                )}
+                {preview && <span className="mt-2 block text-center font-bold underline">Change the photo</span>}
+                <input
+                  type="file"
+                  name="photo"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={choosePhoto}
+                  aria-label={preview ? 'Change the photo' : 'Add a photo'}
+                  {...invalid(state, 'photo')}
+                />
+              </label>
+              <Problem state={state} name="photo" />
+              <div className="mt-3" aria-hidden="true">
+                {name.trim() && <Lettering text={name.trim()} tallest={34} />}
+                <p className="mt-2 leading-tight font-bold first-letter:uppercase">
+                  {looks || 'What the dog looks like'}
+                </p>
+                <p className="leading-snug">{place || (lost ? 'Where it was last seen' : 'Where you found it')}</p>
+              </div>
             </div>
           </div>
 
@@ -183,11 +194,22 @@ export default function PostForm({
             <div>
               <Label
                 htmlFor="details"
-                hint={lost ? 'Marks, a limp, what it answers to.' : 'Marks, how it is doing, where it is now. Leave out your address.'}
+                hint={
+                  lost
+                    ? 'Marks, a limp, what it answers to.'
+                    : 'Marks, how it is doing, where it is now. Leave out your address.'
+                }
               >
                 Anything else
               </Label>
-              <textarea id="details" name="details" rows={4} className="field" maxLength={1000} defaultValue={post?.details ?? ''} />
+              <textarea
+                id="details"
+                name="details"
+                rows={4}
+                className="field"
+                maxLength={1000}
+                defaultValue={post?.details ?? ''}
+              />
             </div>
 
             <div>
@@ -214,7 +236,10 @@ export default function PostForm({
 
             {!post && (
               <div>
-                <Label htmlFor="email" hint="Nobody on the site sees it. We use it to send you messages about this dog.">
+                <Label
+                  htmlFor="email"
+                  hint="Nobody on the site sees it. We use it to send you messages about this dog."
+                >
                   Your email
                 </Label>
                 <input

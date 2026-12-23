@@ -13,7 +13,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string; k
   const post = verify('manage', id, key) ? await getOwnedPost(id) : null;
   if (!post) notFound();
   return (
-    <div className="page pt-6">
+    <div className="page">
       <h1>Change your post</h1>
       <p className="mt-2 mb-6">
         <Link href={paths.manage(id)} className="link font-bold">

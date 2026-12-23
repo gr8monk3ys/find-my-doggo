@@ -36,6 +36,7 @@ export interface OwnedPost extends PublicPost {
   confirmed: boolean;
   hidden: boolean;
   expiresAt: Date;
+  homeAt: Date | null;
 }
 
 export interface NearbyPost extends PublicPost {
