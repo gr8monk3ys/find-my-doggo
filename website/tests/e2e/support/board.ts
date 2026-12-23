@@ -87,6 +87,8 @@ export async function looksRight(page: Page, name: string) {
   // Next swaps the title in a moment after the page itself.
   await expect(page).toHaveTitle(/Find My Doggo/);
   await page.evaluate(() => document.fonts.ready);
+  // A choice that is still fading between two colours has neither colour's contrast.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)).then(() => null));
   const { violations } = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`), `accessibility of ${name}`).toEqual([]);
 
