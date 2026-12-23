@@ -71,7 +71,7 @@ test('search: near a place, by words, and a town with two answers', async ({ pag
   await expect(page.locator('.pin').first()).toBeVisible();
   await looksRight(page, 'dogs-near-map');
 
-  await page.getByLabel('Looks like').fill('grey muzzle');
+  await page.getByLabel('Looks like').fill('shiny coat');
   await page.getByRole('button', { name: 'Show dogs' }).click();
   await expect(page.locator('main article')).toHaveCount(1);
   await expect(page.locator('main article')).toContainText('Oso');
