@@ -34,7 +34,7 @@ async function connect(): Promise<Db> {
   }
 
   const { PGlite } = await import('@electric-sql/pglite');
-  if (!url.startsWith('memory://')) mkdirSync(path.dirname(path.resolve(url)), { recursive: true });
+  if (!url.startsWith('memory://')) mkdirSync(path.dirname(url), { recursive: true });
   const lite = await PGlite.create(url);
   return {
     query: async (sql, params) => (await lite.query(sql, params)).rows as never,

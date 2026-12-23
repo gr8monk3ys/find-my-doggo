@@ -1,148 +1,80 @@
 /**
- * Loads a handful of sample listings so a fresh checkout has something to show.
- * Idempotent: the fixed ids mean re-running replaces rather than duplicates.
- * Sample rows use example.com addresses and are safe to delete at any time.
+ * Fills the local board with sample dogs so a fresh checkout has something to
+ * look at. Every one is marked as a sample on the page, drawn rather than
+ * photographed, and kept out of a hosted database. Run it with the site
+ * stopped: the local database allows one program at a time.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createClient } from '@libsql/client';
+import { PGlite } from '@electric-sql/pglite';
+import sharp from 'sharp';
+import { SCHEMA } from '../src/lib/schema.ts';
+import { dogPicture } from './lib/dog-picture.mjs';
 
-const SAMPLE_DOGS = [
+const folder = process.env.DATABASE_URL?.trim() || './data/pg';
+if (/^postgres(ql)?:/.test(folder)) {
+  console.error('DATABASE_URL is a hosted database. Sample dogs only go on a local one.');
+  process.exit(1);
+}
+
+const HOUR = 3_600_000;
+const DOGS = [
   {
-    id: 'sample-max',
-    name: 'Max',
-    breed: 'Golden Retriever',
-    color: 'Golden',
-    description: 'Friendly golden retriever, wearing a blue collar. Very playful and responds to his name.',
-    status: 'lost',
-    image_url: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&h=800&fit=crop',
-    address: 'Central Park, New York',
-    lat: 40.785091,
-    lng: -73.968285,
-    contact_email: 'owner1@example.com',
-    contact_phone: '555-0101',
+    id: 'sample22', kind: 'lost', name: 'Biscuit', looks: 'small tan terrier mix with one folded ear', size: 'small',
+    wearing: 'Red collar, no tag', details: 'Slipped out of the gate when the mail came. Knows the lake path well.',
+    approach: 'shy', secret: 'A white patch under his chin', place: 'Echo Park Lake, Los Angeles', lat: 34.073, lng: -118.26,
+    hours: 3, art: { coat: '#c98f4e', ears: 'folded', ear: '#a86f33', muzzle: '#ecd3ae', collar: '#c8102e', wall: '#8fb6c9' },
   },
   {
-    id: 'sample-shepherd',
-    name: 'Unknown',
-    breed: 'German Shepherd',
-    color: 'Black and Tan',
-    description: 'Found wandering near the grocery store. No collar, appears well-fed and trained.',
-    status: 'found',
-    image_url: 'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?w=800&h=800&fit=crop',
-    address: 'Downtown, Los Angeles',
-    lat: 34.052235,
-    lng: -118.243683,
-    contact_email: 'finder1@example.com',
-    contact_phone: null,
+    id: 'sample33', kind: 'lost', name: 'Oso', looks: 'big black dog with a grey muzzle', size: 'large',
+    wearing: 'Nothing', details: 'He is old and slow and a little deaf. He may be lying under something.',
+    approach: 'friendly', secret: null, place: 'Elysian Park, Los Angeles', lat: 34.082, lng: -118.241,
+    hours: 26, art: { coat: '#2b2a2c', ears: 'floppy', ear: '#1c1b1d', muzzle: '#a9a7a4', wall: '#b9c79a' },
   },
   {
-    id: 'sample-bella',
-    name: 'Bella',
-    breed: 'Labrador',
-    color: 'Chocolate',
-    description: 'Sweet chocolate lab, spayed, microchipped. Last seen chasing a squirrel.',
-    status: 'lost',
-    image_url: 'https://images.unsplash.com/photo-1518717758536-85ae29035b6d?w=800&h=800&fit=crop',
-    address: 'Riverside Park, Chicago',
-    lat: 41.878113,
-    lng: -87.629799,
-    contact_email: 'owner2@example.com',
-    contact_phone: '555-0202',
+    id: 'sample44', kind: 'found', name: null, looks: 'brown and white spotted dog, short hair', size: 'medium',
+    wearing: 'Blue harness', details: 'In our yard and eating well. We will ask you to describe the harness.',
+    approach: 'friendly', secret: 'What is written inside the harness', place: 'Silver Lake Meadow, Los Angeles', lat: 34.101, lng: -118.264,
+    hours: 7, art: { coat: '#f3ece2', patch: '#7b4a2a', ears: 'floppy', ear: '#7b4a2a', muzzle: '#fffaf2', collar: '#1f5fbf', wall: '#d9b48f' },
   },
   {
-    id: 'sample-beagle',
-    name: 'Unknown',
-    breed: 'Beagle',
-    color: 'Tricolor',
-    description: 'Small beagle found in the park. Has a red collar but no tags.',
-    status: 'found',
-    image_url: 'https://images.unsplash.com/photo-1505628346881-b72b27e84530?w=800&h=800&fit=crop',
-    address: 'Golden Gate Park, San Francisco',
-    lat: 37.769421,
-    lng: -122.486214,
-    contact_email: 'finder2@example.com',
-    contact_phone: null,
+    id: 'sample55', kind: 'lost', name: 'Miss Pickles', looks: 'white fluffy dog, just groomed', size: 'small',
+    wearing: 'Green bandana', details: null, approach: 'shy', secret: null, place: 'Los Feliz Blvd, Los Angeles', lat: 34.109, lng: -118.287,
+    hours: 50, art: { coat: '#f7f5f0', ears: 'folded', ear: '#e2ddd2', muzzle: '#ffffff', collar: '#2e7d4f', wall: '#7f93b8' },
   },
   {
-    id: 'sample-charlie',
-    name: 'Charlie',
-    breed: 'French Bulldog',
-    color: 'Brindle',
-    description: 'Small French Bulldog with distinctive bat ears. Very friendly, loves treats.',
-    status: 'reunited',
-    image_url: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&h=800&fit=crop',
-    address: 'Brooklyn, New York',
-    lat: 40.650002,
-    lng: -73.949997,
-    contact_email: 'owner3@example.com',
-    contact_phone: null,
+    id: 'sample66', kind: 'found', name: null, looks: 'grey dog with pointed ears and blue eyes', size: 'large',
+    wearing: 'No collar', details: 'Seen walking along the river path for two days before we could catch her.',
+    approach: 'shy', secret: 'Something about one of her paws', place: 'Glendale Blvd, Los Angeles', lat: 34.117, lng: -118.262,
+    hours: 30, art: { coat: '#8d949b', ears: 'pointed', ear: '#6c737a', muzzle: '#f1f2f3', eye: '#6fb7dd', wall: '#c9a7a0' },
   },
   {
-    id: 'sample-luna',
-    name: 'Luna',
-    breed: 'Husky',
-    color: 'White and Gray',
-    description: 'Beautiful husky with blue eyes. Escaped during a thunderstorm.',
-    status: 'lost',
-    image_url: 'https://images.unsplash.com/photo-1605568427561-40dd23c2acea?w=800&h=800&fit=crop',
-    address: 'Seattle, Washington',
-    lat: 47.606209,
-    lng: -122.332069,
-    contact_email: 'owner4@example.com',
-    contact_phone: '555-0404',
+    id: 'sample77', kind: 'lost', name: 'Tuco', looks: 'tan dog with a black mask', size: 'medium',
+    wearing: 'Black collar with a bell', details: 'Ran from the fireworks.', approach: 'friendly', secret: null,
+    place: 'Highland Park, Los Angeles', lat: 34.111, lng: -118.192, hours: 100, home: true,
+    art: { coat: '#d6a868', ears: 'pointed', ear: '#3a2c22', muzzle: '#3a2c22', collar: '#111111', wall: '#9fc4b5' },
   },
 ];
 
-const url = process.env.DATABASE_URL ?? 'file:./data/dev.db';
+const uploads = path.resolve(process.env.UPLOADS_DIR ?? './data/uploads');
+await mkdir(uploads, { recursive: true });
+await mkdir(path.dirname(path.resolve(folder)), { recursive: true });
 
-// libSQL creates the file but not the directory holding it.
-if (url.startsWith('file:')) {
-  mkdirSync(path.dirname(path.resolve(url.slice('file:'.length))), { recursive: true });
+const db = await PGlite.create(folder);
+await db.exec(SCHEMA);
+await db.query('DELETE FROM posts WHERE sample');
+
+for (const [index, dog] of DOGS.entries()) {
+  const photo = `00000000-0000-4000-8000-00000000000${index + 1}.jpg`;
+  await writeFile(path.join(uploads, photo), await sharp(Buffer.from(dogPicture(dog.art))).jpeg({ quality: 85 }).toBuffer());
+  const seen = new Date(Date.now() - dog.hours * HOUR);
+  await db.query(
+    `INSERT INTO posts (id, kind, name, looks, size, wearing, details, approach, secret, place, lat, lng, seen_at, utc_offset,
+                        photo_url, email, sample, created_at, confirmed_at, home_at, expires_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,-480,$14,'sample@example.com',true,$13,$13,$15, now() + interval '60 days')`,
+    [dog.id, dog.kind, dog.name, dog.looks, dog.size, dog.wearing, dog.details, dog.approach, dog.secret, dog.place, dog.lat, dog.lng,
+      seen, `/uploads/${photo}`, dog.home ? new Date() : null],
+  );
 }
-
-const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
-
-await client.batch(
-  [
-    `CREATE TABLE IF NOT EXISTS dogs (
-       id            TEXT PRIMARY KEY,
-       name          TEXT NOT NULL,
-       breed         TEXT NOT NULL,
-       color         TEXT NOT NULL,
-       description   TEXT NOT NULL,
-       status        TEXT NOT NULL CHECK (status IN ('lost', 'found', 'reunited')),
-       image_url     TEXT,
-       address       TEXT NOT NULL,
-       lat           REAL,
-       lng           REAL,
-       contact_email TEXT NOT NULL,
-       contact_phone TEXT,
-       created_at    TEXT NOT NULL,
-       updated_at    TEXT NOT NULL
-     )`,
-  ],
-  'write',
-);
-
-// Spread the timestamps so "most recent first" ordering is stable and visible.
-const now = Date.now();
-let inserted = 0;
-
-for (const [index, dog] of SAMPLE_DOGS.entries()) {
-  const timestamp = new Date(now - index * 86_400_000).toISOString();
-  await client.execute({
-    sql: `INSERT OR REPLACE INTO dogs
-            (id, name, breed, color, description, status, image_url, address, lat, lng,
-             contact_email, contact_phone, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [
-      dog.id, dog.name, dog.breed, dog.color, dog.description, dog.status, dog.image_url,
-      dog.address, dog.lat, dog.lng, dog.contact_email, dog.contact_phone, timestamp, timestamp,
-    ],
-  });
-  inserted += 1;
-}
-
-console.log(`Seeded ${inserted} sample listings.`);
-client.close();
+await db.close();
+console.log(`Put ${DOGS.length} sample dogs on the local board.`);

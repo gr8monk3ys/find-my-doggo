@@ -1,57 +1,49 @@
-import { defineConfig, devices, type Project } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
+import { OUTSIDE, PORT, SITE } from './tests/e2e/support/env';
 
-// 3100 in CI and by default; E2E_PORT lets a local run sit beside other servers.
-const PORT = Number(process.env.E2E_PORT) || 3100;
-const baseURL = `http://127.0.0.1:${PORT}`;
-
-/**
- * CI runs Playwright's own Chromium (`npx playwright install chromium`). On a
- * developer machine where that download is unwanted or impossible, either
- *   PLAYWRIGHT_USE_SYSTEM_CHROME=1   use the installed Google Chrome (`channel: 'chrome'`)
- *   PLAYWRIGHT_CHROMIUM_PATH=<exe>   point the chromium project at any Chromium binary
- * The chrome project exists only when asked for, so CI's project list is unchanged.
- */
-const chromium: Project = {
-  name: 'chromium',
-  use: {
-    ...devices['Desktop Chrome'],
-    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},
-  },
-};
-
-const chrome: Project = {
-  name: 'chrome',
-  use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-};
+// Any Chromium will do where Playwright's own (`npx playwright install chromium`) is unwanted.
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
 
 /**
- * Runs against a production build on a throwaway database, so an e2e run never
- * touches the developer's `data/dev.db`. Geocoding is disabled to keep the
- * suite offline and off Nominatim's rate limits.
+ * The real site, built for production, on a throwaway database holding the
+ * sample dogs. Place search, email and map pictures are answered by
+ * tests/e2e/support/outside-world.mjs, so nothing here leaves the computer.
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  outputDir: './test-results/traces',
   fullyParallel: false,
+  // One at a time: the local database is one Postgres in one process.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
-  use: {
-    baseURL,
-    trace: 'on-first-retry',
-  },
-  projects: process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1' ? [chrome] : [chromium],
-  webServer: {
-    command: `npx next start --port ${PORT}`,
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: {
-      DATABASE_URL: 'file:./data/e2e.db',
-      DISABLE_GEOCODING: '1',
-      // Lets the feedback e2e read back what it posted. A throwaway value, not
-      // a secret: it only ever guards the e2e database.
-      FEEDBACK_REVIEW_TOKEN: 'e2e-review-token',
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list']],
+  use: { baseURL: SITE, trace: 'on-first-retry', launchOptions: { executablePath }, timezoneId: 'America/Los_Angeles' },
+  projects: [
+    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+    { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+  ],
+  webServer: [
+    {
+      command: 'node tests/e2e/support/outside-world.mjs',
+      url: OUTSIDE,
+      env: { PORT: String(PORT + 99) },
     },
-  },
+    {
+      command: `rm -rf data/e2e && npm run seed && npm run build && npx next start --port ${PORT}`,
+      url: `${SITE}/api/health`,
+      timeout: 240_000,
+      env: {
+        DATABASE_URL: './data/e2e/pg',
+        UPLOADS_DIR: './data/e2e/uploads',
+        NEXT_PUBLIC_SITE_URL: SITE,
+        NEXT_PUBLIC_TILE_URL: `${OUTSIDE}/tiles/{z}/{x}/{y}.png`,
+        GEOCODER_URL: OUTSIDE,
+        RESEND_URL: `${OUTSIDE}/emails`,
+        RESEND_API_KEY: 'end-to-end',
+        MAIL_FROM: 'Find My Doggo <board@example.com>',
+        SUPPORT_EMAIL: 'support@example.com',
+      },
+    },
+  ],
 });

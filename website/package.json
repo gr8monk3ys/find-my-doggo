@@ -16,19 +16,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "design:check": "node scripts/check-design-system.mjs",
     "check:env": "node scripts/check-env.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "brand:generate": "node scripts/generate-brand.mjs",
     "seed": "node scripts/seed.mjs",
     "depcruise": "depcruise src tests",
-    "check": "npm run lint && npm run design:check && npm run typecheck && npm run depcruise && npm test && npm run build",
-    "prepare": "simple-git-hooks"
+    "check": "npm run lint && npm run typecheck && npm run depcruise && npm test && npm run build",
+    "prepare": "simple-git-hooks",
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/anybody": "^5.3.1",
     "@vercel/blob": "^2.8.0",
     "leaflet": "^1.9.4",
     "next": "^16.4.5",

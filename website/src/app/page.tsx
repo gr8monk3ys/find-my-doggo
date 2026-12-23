@@ -29,7 +29,7 @@ export default async function Home() {
     <>
       <h1 className="sr-only">Find My Doggo, a board for lost and found dogs</h1>
       <div className="grid lg:grid-cols-2">
-        <StartBoard kind="lost" lines={['Lost', 'my dog']} text="Two minutes. You get a post, a poster to print and a private inbox." />
+        <StartBoard kind="lost" lines={['Lost', 'my dog']} text="You get a post, a poster to print and a private inbox." />
         <StartBoard kind="found" lines={['Found', 'a dog']} text="See who is looking for one near you, and let its owner reach you." />
       </div>
 

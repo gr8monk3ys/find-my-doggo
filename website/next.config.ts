@@ -1,11 +1,8 @@
 import type { NextConfig } from 'next';
 
-/**
- * Security headers. The CSP allows OpenStreetMap tiles (the map), Unsplash and
- * Vercel Blob images (seed data and uploads), and inline styles, which both
- * Next's streaming runtime and Leaflet require.
- */
-const IMAGE_SOURCES = "'self' data: blob: https://*.tile.openstreetmap.org https://images.unsplash.com https://*.public.blob.vercel-storage.com";
+/** Map pictures come from OpenStreetMap unless NEXT_PUBLIC_TILE_URL names another source. */
+const TILES = new URL(process.env.NEXT_PUBLIC_TILE_URL || 'https://tile.openstreetmap.org/').origin;
+const PHOTOS = '*.public.blob.vercel-storage.com';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -13,15 +10,17 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  `img-src ${IMAGE_SOURCES}`,
+  `img-src 'self' data: blob: ${TILES} https://${PHOTOS}`,
+  // Next's streaming runtime and Leaflet both write inline styles.
   "style-src 'self' 'unsafe-inline'",
-  // Next's App Router bootstraps hydration from inline scripts.
-  "script-src 'self' 'unsafe-inline'",
-  "connect-src 'self' https://*.tile.openstreetmap.org",
+  // Next's App Router bootstraps hydration from inline scripts; its dev server also evaluates them.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+  "connect-src 'self'",
 ].join('; ');
 
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
+  // Private links must not leak: nothing past the origin is sent to another site.
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -30,19 +29,26 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      // Sample listings created by `npm run seed`.
-      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
-      // Photos uploaded through the report form once Vercel Blob is configured.
-      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/**' },
-    ],
+    // Photos uploaded once Vercel Blob is set up.
+    remotePatterns: [{ protocol: 'https', hostname: PHOTOS, pathname: '/**' }],
   },
+  // A photo is shrunk on the phone first; this leaves room for one that could not be.
+  experimental: { serverActions: { bodySizeLimit: '5mb' } },
+  // PGlite finds its WebAssembly next to its own files, which bundling would move.
+  serverExternalPackages: ['@electric-sql/pglite'],
+  outputFileTracingIncludes: { '/**/opengraph-image*': ['node_modules/@fontsource/anybody/files/anybody-latin-900-normal.woff'] },
   // Next 16 otherwise writes AGENTS.md/CLAUDE.md into website/ on every dev start.
   agentRules: false,
-  // Don't advertise the framework version to anyone scanning for known CVEs.
   poweredByHeader: false,
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
+  async redirects() {
+    // The old site's addresses.
+    return [
+      { source: '/report', destination: '/post', permanent: true },
+      { source: '/map', destination: '/dogs', permanent: true },
+    ];
   },
 };
 

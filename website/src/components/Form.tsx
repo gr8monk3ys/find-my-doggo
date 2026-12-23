@@ -74,6 +74,8 @@ export default function Form({
     null,
   );
   const ref = useRef<HTMLFormElement>(null);
+  // Finished for good: the answer takes the place of the form.
+  const done = state?.ok ? state.done : '';
 
   useEffect(() => {
     if (!state) return;
@@ -97,20 +99,21 @@ export default function Form({
         startTransition(() => send(form));
       }}
     >
-      {children(state)}
+      {!done && children(state)}
       {state && !state.ok && (
         <p role="alert" tabIndex={-1} className="border-3 border-alarm p-3 font-bold text-alarm">
           {state.message}
         </p>
       )}
-      {state?.ok && state.done && (
+      {done ? (
         <p role="status" tabIndex={-1} className="border-3 border-ink p-3 font-bold">
-          {state.done}
+          {done}
         </p>
+      ) : (
+        <button type="submit" className="button w-full sm:w-auto" disabled={pending}>
+          {pending ? sending : submit}
+        </button>
       )}
-      <button type="submit" className="button w-full sm:w-auto" disabled={pending}>
-        {pending ? sending : submit}
-      </button>
     </form>
   );
 }

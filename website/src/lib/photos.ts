@@ -11,7 +11,7 @@ const LONG_EDGE = 1400;
  * /uploads route: `next start` reads `public/` once at boot, so a file added
  * later would 404.
  */
-const localFolder = () => path.resolve(process.env.UPLOADS_DIR ?? './data/uploads');
+const localFolder = () => path.resolve(/* turbopackIgnore: true */ process.env.UPLOADS_DIR ?? './data/uploads');
 
 export class PhotoProblem extends Error {}
 
@@ -42,7 +42,7 @@ export async function savePhoto(photo: Buffer): Promise<string> {
     return blob.url;
   }
   await mkdir(localFolder(), { recursive: true });
-  await writeFile(path.join(localFolder(), filename), photo);
+  await writeFile(path.join(/* turbopackIgnore: true */ localFolder(), filename), photo);
   return `/uploads/${filename}`;
 }
 
@@ -63,5 +63,5 @@ export async function deletePhoto(url: string | null): Promise<void> {
 
 /** Only names this module could have made, so a crafted path cannot leave the folder. */
 export function localPhotoPath(filename: string): string | null {
-  return /^[0-9a-f-]{36}\.jpg$/.test(filename) ? path.join(localFolder(), filename) : null;
+  return /^[0-9a-f-]{36}\.jpg$/.test(filename) ? path.join(/* turbopackIgnore: true */ localFolder(), filename) : null;
 }

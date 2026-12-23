@@ -7,7 +7,7 @@ import { siteUrl } from '@/lib/site';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: 'Find My Doggo: lost and found dogs near you', template: '%s | Find My Doggo' },
-  description: 'Post a lost or found dog in two minutes, print a poster, and hear from people nearby. Free, with no account.',
+  description: 'Post a lost or found dog, print a poster, and hear from people nearby. Free, with no account.',
   openGraph: { type: 'website', siteName: 'Find My Doggo' },
 };
 
