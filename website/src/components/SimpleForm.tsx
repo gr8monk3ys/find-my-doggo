@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 import Form, { BotTrap, invalid, Label, Problem } from '@/components/Form';
 
 export interface SimpleField {

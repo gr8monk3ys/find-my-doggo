@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 import Form, { BotTrap, Label } from '@/components/Form';
 import PlaceField from '@/components/PlaceField';
 import WhenField from '@/components/WhenField';

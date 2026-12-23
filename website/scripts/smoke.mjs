@@ -17,7 +17,7 @@
  * PRODUCTION_URL is set.
  */
 
-const PAGES = ['/', '/dogs', '/map', '/report', '/contact'];
+const PAGES = ['/', '/dogs', '/post?kind=lost', '/post?kind=found', '/help', '/manage', '/contact', '/privacy'];
 const METADATA = ['/robots.txt', '/sitemap.xml'];
 const HEALTH = '/api/health';
 const TIMEOUT_MS = 15_000;
@@ -90,7 +90,7 @@ if (health) {
   }
   if (body) {
     if (body.status !== 'ok') failures.push(`${HEALTH}: status is "${body.status}", expected "ok"`);
-    console.log(`health:   status=${body.status} version=${body.version ?? '?'} database=${body.database ?? '?'} (${body.databaseLatencyMs ?? '?'} ms)`);
+    console.log(`health:   status=${body.status} version=${body.version ?? '?'} database=${body.databaseMs ?? '?'} ms`);
 
     if (body.features && typeof body.features === 'object') {
       console.log('features:');
@@ -99,14 +99,6 @@ if (health) {
       }
     } else {
       failures.push(`${HEALTH}: no features block`);
-    }
-
-    if (body.mail && typeof body.mail === 'object') {
-      console.log('support mail (last hour):');
-      for (const [kind, stats] of Object.entries(body.mail)) {
-        const s = /** @type {{ sentLastHour?: number, capPerHour?: number, capped?: boolean }} */ (stats);
-        console.log(`  ${pad(kind, 22)} ${s.sentLastHour ?? '?'}/${s.capPerHour ?? '?'}${s.capped ? '  CAPPED' : ''}`);
-      }
     }
   }
 }

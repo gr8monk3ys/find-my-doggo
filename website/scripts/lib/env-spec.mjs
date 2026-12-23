@@ -4,9 +4,8 @@
  *
  * `scripts/check-env.mjs` renders this table and exits non-zero when a value
  * the target environment needs is missing or malformed. The unit test in
- * tests/unit/env-spec.test.ts pins the classification so the table and the
- * code paths in src/lib (features.ts, db.ts, storage.ts, notify.ts,
- * geocode.ts, site.ts) cannot drift apart silently.
+ * tests/unit/env-spec.test.ts fails when this table, .env.example and the
+ * variables src/ really reads stop matching.
  *
  * Nothing here ever returns or formats a value. The checker reports set /
  * unset and whether a set value has the right shape, and every message below
@@ -35,106 +34,110 @@ const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const FROM_ADDRESS = /^(?:[^<>]+<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/;
 const HTTP_URL = /^https?:\/\/[^\s/]+(?:\/.*)?$/;
 
-/** @param {string} value */
-function isLocalDatabase(value) {
-  return value.startsWith('file:') || value === ':memory:';
-}
-
 /** @type {EnvVar[]} */
 export const ENV_VARS = [
   {
     name: 'DATABASE_URL',
     requiredIn: ['preview', 'production'],
-    purpose: 'libSQL connection string (Turso in production).',
-    without: 'Falls back to file:./data/dev.db. A serverless instance loses that file on every cold start.',
+    purpose: 'Postgres connection string (Neon, the pooled one).',
+    without: 'Posts go to a folder on this computer (data/pg). A deployment loses it on every cold start.',
     validate: (value, target) => {
-      if (isLocalDatabase(value)) {
-        return target === 'local'
-          ? null
-          : 'points at a local SQLite file; a deployment needs a hosted libsql:// database';
-      }
-      if (!/^(libsql|https?|wss?):\/\//.test(value)) {
-        return 'is not a libsql://, https:// or wss:// URL';
-      }
-      return null;
+      if (/^postgres(ql)?:\/\//.test(value)) return null;
+      return target === 'local' ? null : 'is not a postgres:// URL; a deployment needs a hosted database';
     },
   },
   {
-    name: 'DATABASE_AUTH_TOKEN',
+    name: 'LINK_SECRET',
     requiredIn: ['preview', 'production'],
-    purpose: 'Auth token for the hosted libSQL database.',
-    without: 'Turso refuses the connection; every page that reads listings fails and /api/health reports the database unreachable.',
+    purpose: 'Signs the private links in emails. Changing it breaks every link already sent.',
+    without: 'With a hosted database the site refuses to make private links, so nobody can post.',
+    validate: (value) => (value.trim().length >= 32 ? null : 'is shorter than 32 characters; use `openssl rand -hex 32`'),
   },
   {
     name: 'BLOB_READ_WRITE_TOKEN',
     requiredIn: ['preview', 'production'],
-    purpose: 'Vercel Blob store for uploaded photos.',
-    without: 'Photos are written to data/uploads on local disk, which does not survive a redeploy or a second instance.',
+    purpose: 'Vercel Blob store for photos.',
+    without: 'Photos go to data/uploads on this computer, which a deployment loses.',
   },
   {
     name: 'RESEND_API_KEY',
     requiredIn: ['production'],
-    purpose: 'Resend API key used by lib/notify.ts for every outbound email.',
-    without: 'Enquiries, contact messages and feedback are stored but nobody is emailed; the UI says "saved" instead of "sent".',
+    purpose: 'Resend key for every email the site sends.',
+    without: 'Nobody is emailed. Posts go up without confirming the address, and owners must keep their link.',
   },
   {
-    name: 'NOTIFY_FROM_EMAIL',
+    name: 'MAIL_FROM',
     requiredIn: ['production'],
-    purpose: 'From address for outbound email, on a domain verified in Resend.',
-    without: 'Same as a missing RESEND_API_KEY: email delivery stays off (lib/features.ts needs both).',
+    purpose: 'The From address, on a domain verified in Resend.',
+    without: 'The same as no RESEND_API_KEY: email needs both.',
     validate: (value) => (FROM_ADDRESS.test(value.trim()) ? null : 'is not an email address or "Name <address>"'),
+  },
+  {
+    name: 'CRON_SECRET',
+    requiredIn: ['production'],
+    purpose: 'Lets Vercel Cron run the daily job at /api/cron/daily.',
+    without: 'Old posts leave the board but are never deleted, and nobody is reminded.',
+    validate: (value) => (value.trim().length >= 32 ? null : 'is shorter than 32 characters; use `openssl rand -hex 32`'),
   },
   {
     name: 'GEOCODER_USER_AGENT',
     requiredIn: ['production'],
-    purpose: 'Identifying User-Agent with a contact address, which Nominatim’s usage policy requires.',
-    without: 'Geocoding uses the repository URL as the agent. Fine for a laptop; a public site violates the policy and gets blocked.',
+    purpose: 'Names this site, with a contact address, to OpenStreetMap. Its rules require that.',
+    without: 'Lookups are sent under the repository URL, which is not enough for a public site.',
     validate: (value) =>
       value.includes('@') || /https?:\/\//.test(value) ? null : 'should include a contact address (an email or a URL)',
   },
   {
     name: 'GEOCODER_URL',
     requiredIn: [],
-    purpose: 'A self-hosted or paid Nominatim-compatible endpoint.',
-    without: 'The public Nominatim instance is used, at about one request per second for the whole deployment.',
+    purpose: 'Another Nominatim server for place search.',
+    without: 'OpenStreetMap’s public server is used, at about one lookup a second for the whole site.',
     validate: (value) => (HTTP_URL.test(value) ? null : 'is not an http(s) URL'),
   },
   {
     name: 'DISABLE_GEOCODING',
     requiredIn: [],
-    purpose: 'Set to 1 to skip geocoding entirely (tests, offline development).',
-    without: 'Geocoding is on, which is the normal state.',
+    purpose: 'Set to 1 to turn place search off.',
+    without: 'Place search is on, which is normal.',
     advise: (value, target) =>
-      value === '1' && target !== 'local'
-        ? 'is 1: no listing on this deployment will ever get a map pin. Unset it unless that is intended.'
-        : null,
+      value === '1' && target !== 'local' ? 'is 1: people can only place a dog by tapping the map.' : null,
+  },
+  {
+    name: 'NEXT_PUBLIC_TILE_URL',
+    requiredIn: [],
+    purpose: 'Another source of map pictures, as https://host/{z}/{x}/{y}.png. Allow its host in next.config.ts too.',
+    without: 'OpenStreetMap’s own map pictures are used.',
+    validate: (value) => (HTTP_URL.test(value) && value.includes('{z}') ? null : 'is not a tile address with {z}, {x} and {y}'),
   },
   {
     name: 'NEXT_PUBLIC_SITE_URL',
     requiredIn: [],
-    purpose: 'Canonical origin for metadata, robots.txt and the sitemap.',
-    without: 'Inferred from VERCEL_PROJECT_PRODUCTION_URL on Vercel, http://localhost:3000 elsewhere.',
+    purpose: 'The site’s own address, used in emails, posters and shared links.',
+    without: 'Vercel’s address for the project, or http://localhost:3000.',
     validate: (value) => (HTTP_URL.test(value) ? null : 'is not an http(s) origin'),
     advise: (value, target) =>
-      target === 'production' && !value
-        ? 'unset: fine on a *.vercel.app URL, but set it once a custom domain is attached so the sitemap and OpenGraph URLs use it.'
-        : null,
+      target === 'production' && !value ? 'unset: set it once a custom domain is attached, or posters print the vercel.app address.' : null,
   },
   {
     name: 'SUPPORT_EMAIL',
     requiredIn: [],
-    purpose: 'Inbox for contact-form messages and feedback; shown in the footer.',
-    without: 'Defaults to support@lscaturchio.xyz (lib/features.ts). An invalid value throws on first render.',
-    validate: (value) => (EMAIL.test(value.trim()) ? null : 'is not a valid email address (the footer would throw)'),
+    purpose: 'Where the contact page and reports of bad posts go.',
+    without: 'support@lscaturchio.xyz. A value that is not an address throws.',
+    validate: (value) => (EMAIL.test(value.trim()) ? null : 'is not an email address'),
   },
   {
-    name: 'FEEDBACK_REVIEW_TOKEN',
+    name: 'RESEND_URL',
     requiredIn: [],
-    purpose: 'Bearer token that unlocks GET /api/feedback for reviewers.',
-    without: 'GET /api/feedback returns 404; feedback is still stored and emailed.',
-    validate: (value) => (value.trim().length >= 32 ? null : 'is shorter than 32 characters; use `openssl rand -hex 32`'),
-    advise: (value, target) =>
-      target === 'production' && !value ? 'unset: nobody can read submitted feedback except through the database.' : null,
+    purpose: 'Stand-in for Resend’s API in the end-to-end tests.',
+    without: 'Resend itself is used.',
+    validate: (value, target) => (target === 'local' ? null : HTTP_URL.test(value) ? null : 'is not an http(s) URL'),
+    advise: (value, target) => (value && target !== 'local' ? 'is set: email goes there and not to Resend. Unset it.' : null),
+  },
+  {
+    name: 'UPLOADS_DIR',
+    requiredIn: [],
+    purpose: 'Folder for photos when there is no Blob store.',
+    without: 'data/uploads.',
   },
 ];
 

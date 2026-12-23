@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 import { invalid, Label, Problem } from '@/components/Form';
 import Map from '@/components/Map';
 import type { Kind, Point } from '@/lib/types';

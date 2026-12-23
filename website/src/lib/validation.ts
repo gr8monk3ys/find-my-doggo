@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { publicPlace, roundPoint } from './place-text';
+import type { FieldErrors } from './types';
 
 export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -124,8 +125,6 @@ export const contactSchema = z.object({
 });
 
 export const emailOnlySchema = z.object({ email: emailField });
-
-export type FieldErrors = Record<string, string>;
 
 /** The first problem with each field, to show beside its input. */
 export function fieldErrors(error: z.ZodError): FieldErrors {

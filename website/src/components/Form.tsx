@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, startTransition, useActionState, useEffect, useRef } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 

@@ -71,3 +71,11 @@ export interface ThreadSummary extends Thread {
   lastAt: Date;
   unread: boolean;
 }
+
+/** Problems with a form, by field name. */
+export type FieldErrors = Record<string, string>;
+
+export type Failed = { ok: false; message: string; errors?: FieldErrors };
+
+/** What a form shows after it is sent: nothing yet, a problem, or `done`. */
+export type FormState = Failed | { ok: true; done: string } | null;

@@ -33,12 +33,11 @@ import {
   updatePost,
 } from './posts';
 import { addMessage, addSighting, closeThread, getThread, startThread } from './threads';
-import type { OwnedPost, Point, Thread } from './types';
+import type { Failed, FieldErrors, OwnedPost, Point, Thread } from './types';
 import {
   contactSchema,
   editSchema,
   emailOnlySchema,
-  type FieldErrors,
   fieldErrors,
   firstMessageSchema,
   postSchema,
@@ -53,7 +52,6 @@ import { db } from './db';
  * What a person can do on the board, start to finish: check the form, save,
  * then send mail. Server actions are thin wrappers over these.
  */
-export type Failed = { ok: false; message: string; errors?: FieldErrors };
 export type Outcome<T = object> = ({ ok: true } & T) | Failed;
 
 const CHECK_FIELDS = 'Check the fields marked below.';

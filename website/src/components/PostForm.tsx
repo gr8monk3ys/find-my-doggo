@@ -1,7 +1,7 @@
 'use client';
 
 import { type ChangeEvent, useEffect, useState } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 import Form, { BotTrap, invalid, Label, Problem } from '@/components/Form';
 import Lettering from '@/components/Lettering';
 import PlaceField from '@/components/PlaceField';

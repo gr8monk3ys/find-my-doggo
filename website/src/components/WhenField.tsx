@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/lib/types';
 import { invalid, Label, Problem } from '@/components/Form';
 import { localInput } from '@/lib/when';
 

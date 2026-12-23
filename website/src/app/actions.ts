@@ -7,7 +7,6 @@ import {
   decideReport,
   editPost,
   endThread,
-  type Failed,
   type ManageStep,
   managePost,
   resendConfirmation,
@@ -22,9 +21,7 @@ import {
 } from '@/lib/board';
 import { visitor } from '@/lib/limits';
 import { paths } from '@/lib/links';
-
-/** What a form shows after it is sent: nothing yet, a problem, or `done`. */
-export type FormState = Failed | { ok: true; done: string } | null;
+import type { FormState } from '@/lib/types';
 
 const who = async () => visitor(await headers());
 
