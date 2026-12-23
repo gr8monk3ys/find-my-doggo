@@ -1,8 +1,10 @@
 import { bigPhoto, emailTo, expect, fillPost, linkIn, looksRight, putUp, someone, test } from './support/board';
 
-test('a lost dog: post it, confirm it, and it is on the board', async ({ page, browser }) => {
+test('a lost dog: post it, confirm it, and it is on the board', async ({ page, browser }, { project }) => {
+  // The phone and the computer share one board, so each looks for its own dog.
+  const coat = project.name === 'phone' ? 'brindle' : 'fawn';
   const email = someone('owner');
-  await fillPost(page, 'lost', { looks: 'small brindle whippet', name: 'Pixel', email, secret: 'a nick in her left ear' });
+  await fillPost(page, 'lost', { looks: `small ${coat} whippet`, name: 'Pixel', email, secret: 'a nick in her left ear' });
   await page.getByLabel('Add a photo').setInputFiles(await bigPhoto());
   await expect(page.getByAltText('The photo you chose')).toBeVisible();
   await page.getByRole('button', { name: 'Find on map' }).click();
@@ -17,7 +19,7 @@ test('a lost dog: post it, confirm it, and it is on the board', async ({ page, b
 
   // Nobody can see it until the link in the email is used.
   const stranger = await (await browser.newContext()).newPage();
-  await stranger.goto('/dogs?q=brindle');
+  await stranger.goto(`/dogs?q=${coat}`);
   await expect(stranger.getByText('0 dogs')).toBeVisible();
 
   await page.goto(link);
@@ -25,11 +27,11 @@ test('a lost dog: post it, confirm it, and it is on the board', async ({ page, b
   await expect(page.getByText(/^On the board until/)).toBeVisible();
   await looksRight(page, 'manage-empty');
 
-  await stranger.goto('/dogs?q=brindle');
+  await stranger.goto(`/dogs?q=${coat}`);
   await stranger.getByRole('link', { name: /Pixel/ }).click();
-  await expect(stranger.getByRole('heading', { level: 1 })).toContainText('small brindle whippet');
+  await expect(stranger.getByRole('heading', { level: 1 })).toContainText(`small ${coat} whippet`);
   await expect(stranger.getByText('Do not chase or call. This dog will run.')).toBeVisible();
-  await expect(stranger.getByAltText('Photo of small brindle whippet')).toBeVisible();
+  await expect(stranger.getByAltText(`Photo of small ${coat} whippet`)).toBeVisible();
   // Neither the email nor what the owner kept back is anywhere in the page.
   const source = await stranger.content();
   expect(source).not.toContain(email);

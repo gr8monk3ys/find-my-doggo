@@ -539,7 +539,10 @@
   .no-print {
     display: none !important;
   }
+  /* The screen's full-height column is taller than the paper inside its margins, and would spill a blank sheet. */
   body {
+    display: block;
+    min-height: 0;
     background: none;
   }
   .board {

@@ -38,13 +38,13 @@ export function TearOffTabs({ title, name, url }: { title: string; name: string;
       <button
         type="button"
         className="tabs"
-        aria-label="Tear off a tab to share this dog"
         onClick={async () => {
           // When the last one is gone, a new row is cut.
           setTorn(torn === TABS ? 1 : torn + 1);
           setCopied(await share(title, url));
         }}
       >
+        <span className="sr-only">Tear off a tab to share this dog</span>
         {Array.from({ length: TABS }, (_, tab) => (
           // The second from the right goes first: on a real pole nobody starts at the edge.
           <span key={tab} className={`tab ${(tab * 5 + 2) % TABS < torn ? 'tab-torn' : ''}`} aria-hidden="true">

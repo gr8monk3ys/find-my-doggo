@@ -53,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </span>
           </nav>
         </header>
-        <main id="main" className="grow">
+        <main id="main" className="grow overflow-x-clip">
           {children}
         </main>
         <footer className="no-print wall mt-16 pb-10 text-base">
