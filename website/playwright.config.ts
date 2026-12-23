@@ -21,8 +21,10 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list']],
   use: { baseURL: SITE, trace: 'retain-on-failure', launchOptions: { executablePath }, timezoneId: 'America/Los_Angeles' },
   projects: [
-    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
-    { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+    // First, while the wall holds only the sample dogs: the pictures to show people.
+    { name: 'wall', testMatch: 'wall.spec.ts' },
+    { name: 'phone', testIgnore: 'wall.spec.ts', dependencies: ['wall'], use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+    { name: 'computer', testIgnore: 'wall.spec.ts', dependencies: ['wall'], use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
   ],
   webServer: [
     {

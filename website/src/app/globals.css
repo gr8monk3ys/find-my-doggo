@@ -282,7 +282,7 @@
   /* The poster beside the form. On a phone it is a strip, so the first question is on the first screen. */
   .draft {
     display: grid;
-    grid-template: 'photo kind' auto 'photo words' 1fr 'problem problem' auto / 8.5rem 1fr;
+    grid-template: 'photo kind' auto 'photo words' 1fr 'problem problem' auto / 8.5rem minmax(0, 1fr);
     column-gap: 0.9rem;
   }
   @media (min-width: 64rem) {

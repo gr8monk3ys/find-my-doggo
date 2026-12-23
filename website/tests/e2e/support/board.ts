@@ -106,6 +106,10 @@ export async function looksRight(page: Page, name: string) {
       words.selectNodeContents(line);
       const over = words.getBoundingClientRect().width - line.getBoundingClientRect().width;
       if (over > 1) found.push(`"${line.textContent}" is ${Math.round(over)}px wider than its board`);
+      // A column that grew with its letters hides the first check, so look at the paper too.
+      const paper = line.closest('.board')?.getBoundingClientRect().right ?? root.clientWidth;
+      const off = line.getBoundingClientRect().right - paper;
+      if (off > 1) found.push(`"${line.textContent}" runs ${Math.round(off)}px off the paper`);
     }
     for (const control of document.querySelectorAll<HTMLElement>('button, .button, .field, .choice, nav a, footer li a')) {
       const { height, width } = control.getBoundingClientRect();

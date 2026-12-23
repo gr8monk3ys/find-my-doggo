@@ -2,6 +2,7 @@ import { bigPhoto, expect, fillPost, emailTo, linkIn, someone, test } from './su
 
 /** Kept as a film among the pictures: it is the one moment a still can't show. */
 test('the poster comes down when the dog gets home, and the news stays readable', async ({ browser }, { project }) => {
+  const photo = await bigPhoto();
   const size = project.use.viewport ?? { width: 1280, height: 900 };
   const context = await browser.newContext({ viewport: size, recordVideo: { dir: 'test-results/films', size } });
   const page = await context.newPage();
@@ -10,9 +11,10 @@ test('the poster comes down when the dog gets home, and the news stays readable'
   await page.goto('/');
   await page.waitForTimeout(1200);
   await fillPost(page, 'lost', { looks: 'tan dog with a black mask', name: 'Clementine', email });
-  await page.getByLabel('Add a photo').setInputFiles(await bigPhoto());
+  await page.getByLabel('Add a photo').setInputFiles(photo);
   await expect(page.getByAltText('The photo you chose')).toBeVisible();
-  await page.waitForTimeout(900);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Post it' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('One step left: check your email');
   await page.goto(linkIn(await emailTo(email, /^Put your post/)));

@@ -94,10 +94,17 @@ export default function Poster({ post, lead }: { post: NearbyPost | PublicPost; 
         <div className="mt-2">
           <DogPhoto post={post} sizes={lead ? '(max-width: 48rem) 100vw, 46rem' : '(max-width: 48rem) 50vw, 22rem'} />
         </div>
-        <p className={`mt-3 leading-tight font-bold first-letter:uppercase ${lead ? 'text-2xl sm:text-3xl' : ''}`}>
+        <p
+          className={
+            // Without a photo the same words are already lettered above.
+            post.photoUrl
+              ? `mt-3 leading-tight font-bold first-letter:uppercase ${lead ? 'text-2xl sm:text-3xl' : ''}`
+              : 'sr-only'
+          }
+        >
           {post.looks}
         </p>
-        <p className={`mt-1 leading-snug ${lead ? '' : 'text-base'}`}>
+        <p className={`leading-snug ${post.photoUrl ? 'mt-1' : 'mt-3'} ${lead ? '' : 'text-base'}`}>
           {post.kind === 'lost' ? 'Last seen' : 'Found'} {ago(post.seenAt)}, {post.place}
         </p>
         {distance && <p className="mt-1 text-base font-bold">{distance}</p>}
@@ -140,10 +147,15 @@ export function HomeWall({
   children?: ReactNode;
 }) {
   const sheet = (
-    <div className={`${boardClass(post)} h-full p-6`}>
+    <div className={`${boardClass(post)} h-full overflow-hidden p-6`}>
       <Lettering text={post.kind} tallest={32} narrowest={50} />
       <Lettering text={post.name ?? 'dog'} tallest={26} />
       <p className="mt-[2cqi] text-[5cqi] leading-none font-extrabold first-letter:uppercase">{post.looks}</p>
+      {post.photoUrl && (
+        <div className="relative mt-[4cqi] aspect-square w-full sm:w-2/5">
+          <Image src={post.photoUrl} alt="" fill sizes="(max-width: 40rem) 100vw, 30rem" className="object-cover" />
+        </div>
+      )}
     </div>
   );
   return (

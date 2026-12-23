@@ -99,7 +99,7 @@ export default function PostForm({
               <div className="[grid-area:problem]">
                 <Problem state={state} name="photo" />
               </div>
-              <div className="mt-2 [grid-area:words] lg:mt-3" aria-hidden="true">
+              <div className="fit mt-2 [grid-area:words] lg:mt-3" aria-hidden="true">
                 {name.trim() && <Lettering text={name.trim()} tallest={34} />}
                 <p className="mt-2 leading-tight font-bold first-letter:uppercase">
                   {looks || 'What the dog looks like'}
