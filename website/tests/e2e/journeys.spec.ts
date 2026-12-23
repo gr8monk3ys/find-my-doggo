@@ -181,7 +181,9 @@ test('change it, print it, bring it home, and delete it', async ({ page }) => {
   await page.goto('/dogs?q=waffle');
   await expect(page.getByText('0 dogs')).toBeVisible();
   await page.goto(post);
-  await expect(page.getByText('Waffle is home. Thank you to everyone who looked.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waffle is home');
+  await expect(page.getByText('Thank you to everyone who looked.')).toBeVisible();
+  await looksRight(page, 'dog-just-home');
 
   await page.goto(owner);
   await page.getByRole('button', { name: 'That was a mistake, put it back' }).click();
