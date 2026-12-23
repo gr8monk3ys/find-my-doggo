@@ -2,9 +2,9 @@ import { bigPhoto, emailTo, expect, fillPost, linkIn, looksRight, putUp, someone
 
 test('a lost dog: post it, confirm it, and it is on the board', async ({ page, browser }, { project }) => {
   // The phone and the computer share one board, so each looks for its own dog.
-  const coat = project.name === 'phone' ? 'brindle' : 'fawn';
+  const coat = project.name === 'phone' ? 'sable' : 'golden';
   const email = someone('owner');
-  await fillPost(page, 'lost', { looks: `small ${coat} whippet`, name: 'Pixel', email, secret: 'a nick in her left ear' });
+  await fillPost(page, 'lost', { looks: `young ${coat} shepherd`, name: 'Pixel', email, secret: 'a nick in her left ear' });
   await page.getByLabel('Add a photo').setInputFiles(await bigPhoto());
   await expect(page.getByAltText('The photo you chose')).toBeVisible();
   await page.getByRole('button', { name: 'Find on map' }).click();
@@ -29,9 +29,9 @@ test('a lost dog: post it, confirm it, and it is on the board', async ({ page, b
 
   await stranger.goto(`/dogs?q=${coat}`);
   await stranger.getByRole('link', { name: /Pixel/ }).click();
-  await expect(stranger.getByRole('heading', { level: 1 })).toContainText(`small ${coat} whippet`);
+  await expect(stranger.getByRole('heading', { level: 1 })).toContainText(`young ${coat} shepherd`);
   await expect(stranger.getByText('Do not chase or call. This dog will run.')).toBeVisible();
-  await expect(stranger.getByAltText(`Photo of small ${coat} whippet`)).toBeVisible();
+  await expect(stranger.getByAltText(`Photo of young ${coat} shepherd`)).toBeVisible();
   // Neither the email nor what the owner kept back is anywhere in the page.
   const source = await stranger.content();
   expect(source).not.toContain(email);

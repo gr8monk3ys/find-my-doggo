@@ -2,7 +2,6 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { dogPicture } from '../../../scripts/lib/dog-picture.mjs';
 import { OUTSIDE } from './env';
 
 let visitors = 0;
@@ -58,11 +57,10 @@ export const bigPhoto = async () => {
   const grain = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 40 } } })
     .png()
     .toBuffer();
-  const dog = dogPicture({ coat: '#d6a868', ears: 'pointed', ear: '#3a2c22', muzzle: '#3a2c22', collar: '#c8102e', wall: '#9fc4b5' });
   return {
     name: 'IMG_2041.jpg',
     mimeType: 'image/jpeg',
-    buffer: await sharp(Buffer.from(dog)).resize(4000, 3000).composite([{ input: grain, blend: 'soft-light' }]).jpeg({ quality: 92 }).toBuffer(),
+    buffer: await sharp(path.join(__dirname, 'clementine.jpg')).resize(4000, 3000).composite([{ input: grain, blend: 'soft-light' }]).jpeg({ quality: 92 }).toBuffer(),
   };
 };
 

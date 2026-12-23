@@ -95,8 +95,8 @@ bumps major; `Release-As: x.y.z` in a commit footer forces a version.
 - `website/src/lib/`: `posts.ts` (reads and writes of posts; `toPublic` decides what a stranger sees), `threads.ts`
   (conversations and sightings), `links.ts` (signs private links), `mail.ts`, `photos.ts`, `places.ts`, `limits.ts`,
   `features.ts`, `db.ts` and `schema.ts`, `lettering.ts` (fits poster letters to a line)
-- `website/scripts/`: `seed`, `smoke`, `check-env` (table in `lib/env-spec.mjs`), `icons`, `sample-photos`
-- `docs/adr/` decisions, `docs/plans/` plans, `docs/LAUNCH_CHECKLIST.md` what stands before going online
+- `website/scripts/`: `seed`, `smoke`, `check-env` (table in `lib/env-spec.mjs`), `icons`
+- `docs/SAMPLE_PHOTOS.md` where the sample dogs' photos come from; `docs/adr/` decisions, `docs/plans/` plans, `docs/LAUNCH_CHECKLIST.md` what stands before going online
 
 ## Gotchas
 
