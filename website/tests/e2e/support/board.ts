@@ -84,6 +84,8 @@ export async function putUp(page: Page, kind: 'lost' | 'found', post: Parameters
 
 /** Accessibility, and the layout mistakes a screenshot would show. */
 export async function looksRight(page: Page, name: string) {
+  // Next swaps the title in a moment after the page itself.
+  await expect(page).toHaveTitle(/Find My Doggo/);
   await page.evaluate(() => document.fonts.ready);
   const { violations } = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`), `accessibility of ${name}`).toEqual([]);

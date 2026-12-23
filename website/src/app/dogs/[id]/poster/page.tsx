@@ -77,12 +77,15 @@ export default async function PosterPage({
           {Array.from({ length: 8 }, (_, tab) => (
             <span
               key={tab}
-              className="flex h-[17cqi] items-center justify-center border-r-2 border-dashed border-ink py-1 text-[1.75cqi] leading-tight font-bold last:border-r-0 [writing-mode:vertical-rl]"
+              className="flex h-[20cqi] items-center justify-center border-r-2 border-dashed border-ink py-1 text-[1.65cqi] leading-tight font-bold last:border-r-0 [writing-mode:vertical-rl]"
             >
-              <span>
+              {/* The address breaks after the site's name, so none of it runs off the tab. */}
+              <span className="max-h-full overflow-hidden wrap-anywhere">
                 {headline(post)}: {post.name ?? 'dog'}
                 <br />
-                {short}
+                {short.slice(0, short.indexOf('/'))}
+                <br />
+                {short.slice(short.indexOf('/'))}
               </span>
             </span>
           ))}
