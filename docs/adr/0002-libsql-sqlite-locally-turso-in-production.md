@@ -1,6 +1,6 @@
 # One libSQL client: a SQLite file locally, Turso in production
 
-Status: accepted
+Status: replaced by [0003](0003-postgres-everywhere.md)
 
 ## Context
 

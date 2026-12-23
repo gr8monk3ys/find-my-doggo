@@ -1,39 +1,17 @@
 ---
 name: verify
-description: Boots the find-my-doggo Next.js app from website/ on a local SQLite file and runs its read-only smoke script against every page, robots, sitemap and /api/health.
+description: Runs Find My Doggo from website/ on the built-in database with sample dogs, and opens every public page plus /api/health.
 ---
-
-## Install and seed (from `website/`; there is no root `package.json`)
 
 ```sh
 cd website
-npm ci          # Node 22 + npm 10, as in CI
-npm run seed    # "Seeded 6 sample listings." into data/dev.db
+npm ci          # Node 22, as in CI
+npm run seed    # "Put 6 sample dogs on the local board." Stop the site first: the local database allows one program.
+npm run dev     # localhost:3000, no settings needed
+npm run smoke -- http://localhost:3000   # ends in PASS
 ```
 
-No env file is needed: without one the app uses the SQLite file, disk uploads
-and stores messages without emailing them.
+The smoke script only reads. Posting, confirming, messaging and closing are covered by `npm run test:e2e`, which also
+puts pictures of every page in `test-results/pictures` (the `pictures` artifact in CI).
 
-## Boot
-
-```sh
-npm run dev     # localhost:3000
-```
-
-## Check
-
-```sh
-npm run smoke -- http://localhost:3000
-```
-
-Expected: `ok 200` for `/`, `/dogs`, `/map`, `/report`, `/contact`,
-`/robots.txt`, `/sitemap.xml` and `/api/health`, then
-`health: status=ok ... database=reachable`, the feature flags (all `off`
-locally except `geocoding`), and `PASS: 8 requests, all 2xx, health ok.`
-
-The script only sends GETs. For the write paths (report, message, feedback) run
-the Playwright journey instead: `make verify` from the repo root.
-
-## Stop
-
-Ctrl-C the dev server. `rm -rf website/data` resets the local database and uploads.
+`rm -rf website/data` empties the local board.

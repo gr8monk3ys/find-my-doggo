@@ -72,3 +72,9 @@ Everything else is plain and large: Atkinson Hyperlegible for reading, black but
 4. Pages and the new look
 5. End-to-end runs on a production build, axe, screenshots at phone and desktop width
 6. README, launch checklist, glossary, ADRs
+
+## Changed after the first build (2026-12-22)
+
+The owner asked for a look that could win a design award. The flat yellow poster board became a whole wall: painted
+blue plywood with every poster stapled to it, and a poster that comes down when the dog is home. `DESIGN.md` has the
+result. The journeys above did not change.
