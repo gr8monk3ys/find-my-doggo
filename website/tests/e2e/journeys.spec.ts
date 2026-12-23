@@ -171,6 +171,18 @@ test('change it, print it, bring it home, and delete it', async ({ page }) => {
   await expect(page.getByText('tan mutt with a pink nose')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Code that opens this post' })).toBeVisible();
   // One sheet of paper, whatever is on it.
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 739, height: 979 });
+  console.log(
+    await page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll('body, body *')]
+        .map((node) => [node, node.getBoundingClientRect()] as const)
+        .filter(([, box]) => box.height > 0 && (box.bottom > 940 || box.right > 745))
+        .map(([node, box]) => `PRINT ${node.tagName}.${String(node.getAttribute('class')).slice(0, 50)} ${Math.round(box.top)}-${Math.round(box.bottom)} x${Math.round(box.right)}`)
+        .slice(0, 40)
+        .join('\n'),
+    ),
+  );
   const pdf = await page.pdf({ format: 'Letter', printBackground: true, path: 'test-results/pictures/poster.pdf' });
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 
