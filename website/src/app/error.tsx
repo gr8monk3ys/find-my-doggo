@@ -1,26 +1,19 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Button } from '@/components/ui/button';
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error('[app] unhandled error', error);
+    console.error('[app] page failed', error);
   }, [error]);
-
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-7xl flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">
-      <p className="label-mono text-destructive">Error</p>
-      <h1 className="text-page-title mt-3">Something went wrong</h1>
-      <p className="mt-4 max-w-md text-muted-foreground">
-        We hit an unexpected problem loading this page. Trying again usually clears it.
-      </p>
-      <div className="mt-8">
-        <Button type="button" onClick={reset}>
-          Try again
-        </Button>
-      </div>
-      {error.digest && <p className="label-mono mt-8">Reference {error.digest}</p>}
+    <div className="page pt-6">
+      <h1>This page did not load</h1>
+      <p className="mt-2 mb-5">Something broke on our side. Nothing you posted is lost.</p>
+      <button type="button" className="button" onClick={reset}>
+        Try again
+      </button>
+      {error.digest && <p className="mt-6 text-base text-quiet">If you write to us, give this number: {error.digest}</p>}
     </div>
   );
 }

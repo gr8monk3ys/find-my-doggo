@@ -1,76 +1,106 @@
 import type { Metadata } from 'next';
-import DogCard from '@/components/DogCard';
-import DogFilters from '@/components/DogFilters';
-import { ButtonLink } from '@/components/ui/button';
-import { listDogs } from '@/lib/dogs';
-import type { DogStatus } from '@/lib/types';
+import Link from 'next/link';
+import Map from '@/components/Map';
+import NearForm from '@/components/NearForm';
+import { headline, PosterGrid } from '@/components/Poster';
+import { paths } from '@/lib/links';
+import { findPlaces } from '@/lib/places';
+import { searchBoard } from '@/lib/posts';
+import type { Kind, Point } from '@/lib/types';
 
-export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Lost and found dogs' };
 
-export const metadata: Metadata = {
-  title: 'Lost & found dogs',
-  description: 'Browse reported lost and found dogs, filtered by status, breed, name, or location.',
-};
+type Search = Record<'kind' | 'near' | 'lat' | 'lng' | 'miles' | 'q', string | undefined>;
 
-const STATUSES: DogStatus[] = ['lost', 'found', 'reunited'];
+function readPoint(search: Search): Point | null {
+  const [lat, lng] = [Number(search.lat), Number(search.lng)];
+  return search.lat && search.lng && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
 
-export default async function DogsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string; q?: string }>;
-}) {
-  const { status: rawStatus, q } = await searchParams;
-  const status = STATUSES.includes(rawStatus as DogStatus) ? (rawStatus as DogStatus) : undefined;
+export default async function Board({ searchParams }: { searchParams: Promise<Search> }) {
+  const search = await searchParams;
+  const kind = (['lost', 'found'] as Kind[]).find((option) => option === search.kind);
+  const typed = typeof search.near === 'string' ? search.near.trim() : '';
+  const places = typed ? await findPlaces(typed) : [];
+  const near = readPoint(search) ?? places?.[0]?.at;
+  const miles = Math.min(Math.max(Number(search.miles) || 25, 1), 200);
+  const words = typeof search.q === 'string' ? search.q : '';
+  const posts = await searchBoard({ kind, words, near, miles });
+  const pinned = posts.filter((post) => post.at);
 
-  let dogs: Awaited<ReturnType<typeof listDogs>> = [];
-  let failed = false;
-  try {
-    dogs = await listDogs({ status, query: q });
-  } catch {
-    failed = true;
-  }
+  const tab = (value: Kind | undefined, label: string) => {
+    const query = new URLSearchParams(
+      Object.entries({ ...search, kind: value }).filter((pair): pair is [string, string] => Boolean(pair[1])),
+    );
+    return (
+      <Link
+        href={`/dogs?${query}`}
+        aria-current={kind === value ? 'page' : undefined}
+        className={`choice ${kind === value ? 'bg-ink text-paper' : ''}`}
+      >
+        {label}
+      </Link>
+    );
+  };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <header className="max-w-2xl">
-        <p className="label-mono">The board</p>
-        <h1 className="text-page-title mt-3">Lost &amp; found dogs</h1>
-        <p className="mt-4 text-muted-foreground">Browse reported dogs and open a listing to message whoever posted it.</p>
-      </header>
+    <div className="page pt-6">
+      <h1>{kind === 'lost' ? 'Lost dogs' : kind === 'found' ? 'Found dogs' : 'Lost and found dogs'}</h1>
 
-      <div className="mt-10">
-        <DogFilters />
+      <nav className="mt-5 grid max-w-md grid-cols-3 gap-2" aria-label="Kind of post">
+        {tab(undefined, 'All')}
+        {tab('lost', 'Lost')}
+        {tab('found', 'Found')}
+      </nav>
+
+      <div className="mt-6 bg-pavement p-4">
+        <NearForm full kind={kind} near={typed} words={words} distance={String(miles)} key={JSON.stringify(search)} />
       </div>
 
-      <hr className="gallery-rule mt-8" />
+      <p role="status" className="mt-6 font-bold">
+        {typed && !near
+          ? places === null
+            ? 'Place search is not answering, so these are not sorted by distance.'
+            : `We could not find “${typed}”, so these are not sorted by distance. Try adding the town.`
+          : `${posts.length} ${posts.length === 1 ? 'dog' : 'dogs'}${near ? ` within ${miles} miles, nearest first` : ', newest first'}`}
+      </p>
 
-      {failed ? (
-        <p role="alert" className="mt-8 text-destructive">
-          We couldn&apos;t load the listings just now. Please refresh in a moment.
-        </p>
+      {pinned.length > 0 && (
+        <details className="mt-4">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold">Show them on a map</summary>
+          <div className="mt-2 h-[60vh] border-3 border-ink">
+            <Map
+              pins={pinned.map((post) => ({
+                at: post.at as Point,
+                look: post.kind,
+                title: `${headline(post)}: ${post.name ? `${post.name}, ` : ''}${post.looks}`,
+                href: paths.post(post.id),
+              }))}
+            />
+          </div>
+        </details>
+      )}
+
+      {posts.length > 0 ? (
+        <div className="mt-6">
+          <PosterGrid posts={posts} />
+        </div>
       ) : (
-        <>
-          <p className="label-mono mt-8">
-            {dogs.length} {dogs.length === 1 ? 'listing' : 'listings'}
-            {q ? ` matching “${q}”` : ''}
+        <div className="mt-6 max-w-2xl">
+          <p>
+            {near || words || kind
+              ? 'Nothing here matches. Look further away, or use fewer words: people describe the same dog differently.'
+              : 'Nobody has posted yet.'}
           </p>
-
-          {dogs.length > 0 ? (
-            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {dogs.map((dog) => (
-                <DogCard key={dog.id} dog={dog} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-10 max-w-xl">
-              <p className="label-mono">No matches</p>
-              <p className="text-section-title mt-3">No dogs match those filters yet.</p>
-              <ButtonLink href="/report" className="mt-6">
-                Report a dog
-              </ButtonLink>
-            </div>
-          )}
-        </>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link href="/post?kind=lost" className="button">
+              I lost my dog
+            </Link>
+            <Link href="/post?kind=found" className="button button-plain">
+              I found a dog
+            </Link>
+          </div>
+        </div>
       )}
     </div>
   );

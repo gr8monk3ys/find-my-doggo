@@ -1,0 +1,81 @@
+'use client';
+
+import { useEffect, useSyncExternalStore } from 'react';
+
+const KEY = 'my-doggo-links';
+
+interface Remembered {
+  id: string;
+  href: string;
+  label: string;
+}
+
+const read = () => {
+  try {
+    return localStorage.getItem(KEY) ?? '[]';
+  } catch {
+    return '[]';
+  }
+};
+
+const write = (links: Remembered[]) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(links.slice(0, 10)));
+    window.dispatchEvent(new Event(KEY));
+  } catch {
+    // Private windows refuse storage. The email still has the link.
+  }
+};
+
+const parse = (raw: string): Remembered[] => {
+  try {
+    const list: unknown = JSON.parse(raw);
+    // Only our own private pages: storage is not a place to trust a URL from.
+    return Array.isArray(list) ? list.filter((l) => typeof l?.href === 'string' && /^\/(manage|talk)\//.test(l.href)) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Private links opened on this phone, so they can be found again without the email. */
+export function RememberLink({ id, href, label }: Remembered) {
+  useEffect(() => {
+    write([{ id, href, label }, ...parse(read()).filter((link) => link.id !== id)]);
+  }, [id, href, label]);
+  return null;
+}
+
+export default function RememberedLinks() {
+  const raw = useSyncExternalStore(
+    (changed) => {
+      window.addEventListener(KEY, changed);
+      return () => window.removeEventListener(KEY, changed);
+    },
+    read,
+    () => '[]',
+  );
+  const links = parse(raw);
+  if (links.length === 0) return null;
+  return (
+    <section className="mt-10 bg-pavement p-4" aria-labelledby="yours">
+      <h2 id="yours">Yours, opened on this device</h2>
+      <ul className="mt-2">
+        {links.map((link) => (
+          <li key={link.id} className="flex flex-wrap items-center justify-between gap-x-4">
+            <a href={link.href} className="link inline-flex min-h-11 items-center font-bold">
+              {link.label}
+            </a>
+            <button
+              type="button"
+              className="link min-h-11 text-base"
+              onClick={() => write(links.filter((other) => other.id !== link.id))}
+              aria-label={`Forget ${link.label}`}
+            >
+              Forget
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
