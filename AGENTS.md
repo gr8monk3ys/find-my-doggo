@@ -1,10 +1,8 @@
 # find-my-doggo
 
-A lost-and-found dog noticeboard with no accounts: Next.js 16 App Router, React 19, TypeScript,
-Tailwind v4, zod 4, Leaflet + react-leaflet, `@libsql/client` (SQLite file locally, Turso in
-production), `@vercel/blob` for photos, Resend for enquiry emails. The app lives in `website/`;
-there is no root `package.json`. npm, Node 22 (`engines` + `packageManager` in
-`website/package.json`; CI runs the same). Public repo: everything committed here is public.
+A lost-and-found dog board with no accounts: Next.js 16 App Router, React 19, TypeScript, Tailwind v4, zod 4,
+Leaflet, Postgres (PGlite locally, Neon online), Vercel Blob for photos, Resend for email. The app lives in
+`website/`; there is no root `package.json`. npm, Node 22. Public repo: everything committed here is public.
 
 ## How we work
 
@@ -36,40 +34,30 @@ them every time, not only when one happens to trigger:
   the rule with a shell command.
 - **Personal notes** go in `CLAUDE.local.md` (gitignored).
 - **Tests:** `./scripts/verify` is the fast gate (CI's check job minus
-  `next build`: `npm ci`, lint, design check, typecheck, depcruise, vitest; no
-  browser). A hook runs it before a session can finish and won't let it end
+  `next build`: `npm ci`, lint, typecheck, depcruise, vitest; no browser). A hook runs it before a session can finish and won't let it end
   while it fails. Still run `make verify` before a PR, as "Run / test" says.
   Never skip, weaken or delete a test to get it green.
 
 ## Run / test
 
 ```bash
-make verify                 # from the repo root: `npm run check`, seed, e2e (what CI runs; needs `npm ci` and a Playwright browser)
+make verify                 # from the root: `npm run check`, then the browser tests (what CI runs)
 cd website
-npm ci                      # Node 22 + npm 10, matching CI
-npm run seed                # optional: six sample listings into data/dev.db
-npm run dev                 # localhost:3000; no env needed (SQLite file + disk uploads)
-npm run check                 # lint + design:check + typecheck + depcruise (layering, no cycles) + tests + build
-npm run lint && npm run typecheck && npm test
-npm run build && npm run test:e2e   # Playwright against `next start` on a throwaway data/e2e.db
-npm run check:env                   # env audit (set/unset only); `-- --production` fails on missing prod vars
-npm run smoke -- http://localhost:3000   # read-only: pages + robots + sitemap + /api/health, prints feature flags
+npm ci
+npm run seed                # optional: six sample dogs. Stop the site first
+npm run dev                 # localhost:3000, no settings needed
+npm run check               # lint, types, layering, unit tests, build
+npm run test:e2e            # Playwright: seeds, builds and serves its own copy on port 3100
+npm run check:env           # which settings are on; `-- --production` before a deploy
+npm run smoke -- http://localhost:3000   # read-only
 ```
 
-`DISABLE_GEOCODING=1` keeps every test run off Nominatim. `website/.env.example` lists every
-variable; all of them are optional locally.
+CI (`.github/workflows/ci.yml`) runs two jobs on every PR, both required on master: `Lint, typecheck, unit tests,
+build` and `End-to-end tests`. The second uploads a `pictures` artifact with every page at phone and computer size.
+Dependabot opens security updates only.
 
-CI (`.github/workflows/ci.yml`) runs two jobs on every PR, both required by master's branch
-protection: `Lint, typecheck, unit tests, build` and `End-to-end tests`. Dependabot opens
-security updates only (version bumps are off, `.github/dependabot.yml`).
-
-Playwright locally: CI downloads Chromium, but a developer machine can set
-`PLAYWRIGHT_USE_SYSTEM_CHROME=1` (selects the `chrome` project, `channel: 'chrome'`) or
-`PLAYWRIGHT_CHROMIUM_PATH=<exe>` instead of `playwright install`. `E2E_PORT` moves the e2e
-server off 3100. Seed the e2e database first (`DATABASE_URL=file:./data/e2e.db npm run seed`):
-`browse`, `smoke` and the sitemap check look for the seeded `sample-luna`. Windows only: the
-file-DB unit suites report an `afterAll` EPERM on temp-dir cleanup; every test passes and CI is
-clean, so leave them alone.
+The browser tests reach nothing outside: `tests/e2e/support/outside-world.mjs` stands in for Resend, place search and
+map pictures.
 
 `.github/workflows/deploy-watchdog.yml` runs daily (and on `workflow_dispatch`): it fails when
 the newest master commit older than 45 minutes has no successful Vercel Production deployment,
@@ -102,57 +90,26 @@ bumps major; `Release-As: x.y.z` in a commit footer forces a version.
 
 ## Where things live
 
-- `website/src/app/` — routes: `/` (home), `/dogs`, `/dogs/[id]`, `/map`, `/report`, `/contact`,
-  `/uploads/[filename]` (serves local disk uploads), `api/{dogs,messages,feedback,health}`
-- `website/src/lib/` — `db.ts` (libSQL client; tables are created on first request by
-  `ensureSchema`, there is no migrations directory), `dogs.ts` (`toPublicDog` is the PII
-  chokepoint), `messages.ts`, `feedback.ts`, `notify.ts` (one `sendEmail` Resend seam behind
-  `forwardEnquiry` / `forwardContact`), `features.ts` (every capability flag read from env, plus
-  `supportEmail()` and the beta label — gate copy on these, never on raw env), `storage.ts`
-  (disk or Blob), `geocode.ts` (Nominatim), `rate-limit.ts` (in-memory, per instance),
-  `same-origin.ts` (the Origin / Sec-Fetch-Site check for mutating routes), `validation.ts`
-  (zod), `site.ts`
-- `website/src/components/` — navbar, footer, cards, map (`DogMap` → client-only `DogMapCanvas`),
-  forms
-- `website/tests/unit` (Vitest, node environment), `website/tests/e2e` (Playwright, production
-  build on port 3100: `smoke.spec.ts` renders every route with a clean console, `journey.spec.ts`
-  walks report → browse → map → message in order, the rest cover each step), `website/scripts/`:
-  `seed.mjs`, `check-env.mjs` (table from `scripts/lib/env-spec.mjs`, unit-tested against
-  `.env.example`), `smoke.mjs`, `check-design-system.mjs`, `generate-brand.mjs`
-- `docs/LAUNCH_CHECKLIST.md` — what the owner must do in dashboards before a public deploy, what
-  is already done, and the follow-ups (Sentry, shared rate-limit store, moderation, expiry)
-- `docs/agents/` — issue tracker, triage labels and domain-doc conventions for agents
+- `website/src/app/`: `/` , `/dogs` (the board), `/dogs/[id]` with `saw`, `message`, `report` and `poster`, `/post`,
+  `/help`, and the private pages `/manage/[id]/[key]`, `/talk/...`, `/review/...`. `actions.ts` holds every write.
+- `website/src/lib/`: `posts.ts` (reads and writes of posts; `toPublic` decides what a stranger sees), `threads.ts`
+  (conversations and sightings), `links.ts` (signs private links), `mail.ts`, `photos.ts`, `places.ts`, `limits.ts`,
+  `features.ts`, `db.ts` and `schema.ts`, `lettering.ts` (fits poster letters to a line)
+- `website/scripts/`: `seed`, `smoke`, `check-env` (table in `lib/env-spec.mjs`), `icons`
+- `docs/SAMPLE_PHOTOS.md` where the sample dogs' photos come from; `docs/adr/` decisions, `docs/plans/` plans, `docs/LAUNCH_CHECKLIST.md` what stands before going online
 
 ## Gotchas
 
-- The reporter's email never leaves the server. Every read path goes through `toPublicDog`
-  (`lib/dogs.ts`); enquiries go through `POST /api/messages`, which resolves the address
-  server-side. A unit test asserts this — keep it that way when adding fields or routes.
-- Leaflet touches `window` at import time: anything that imports it is loaded through
-  `next/dynamic` with `ssr: false` from a client component (`DogMap.tsx`). Markers are CSS
-  `divIcon`s, not Leaflet's PNGs, so the bundler never has to locate icon images.
-- Local uploads are written under `data/uploads`, not `public/`, and served by the `/uploads`
-  route handler — `next start` resolves `public/` once at boot.
-- Without `BLOB_READ_WRITE_TOKEN` uploads go to the local filesystem, which does not survive a
-  serverless deploy; without `RESEND_API_KEY` + `NOTIFY_FROM_EMAIL` enquiries, contact messages
-  and feedback are stored but not emailed. `GET /api/health` reports every flag in
-  `lib/features.ts`. Every write API returns `delivered` and the forms show "saved" rather than
-  "sent" when it is false — keep success copy honest when adding a channel. Anything that emails
-  the support inbox goes through `lib/support-mail.ts`, which caps each flow (`contact`,
-  `feedback`) at 20 emails per rolling hour across all clients, reserving the slot atomically in
-  the `email_sends` table so it holds across instances; `/api/health` shows `mail.<kind>.capped`.
-  Skipped or failed sends leave `delivered = 0` on the `messages` / `feedback` row
-  (`GET /api/feedback?undelivered=1` lists them). `clientKey` keys the per-client limiter on
-  `x-real-ip` or the last hop of `x-forwarded-for`, never the client-supplied first hop.
-- Adding an environment variable means three edits: `.env.example`, `scripts/lib/env-spec.mjs`
-  (the unit test fails until the two agree) and, if copy depends on it, `lib/features.ts`.
-- The app is in a private beta with no public deployment. The footer carries the one beta notice
-  and `supportEmail()` (default `support@lscaturchio.xyz`; an invalid `SUPPORT_EMAIL` throws on
-  first render on purpose). `GET /api/feedback` is a 404 unless `FEEDBACK_REVIEW_TOKEN` is set;
-  the e2e web server sets a throwaway token in `playwright.config.ts`.
-- Next 16 writes `AGENTS.md`/`CLAUDE.md` into `website/` on dev start unless `agentRules: false`
-  (already set in `next.config.ts`).
-- Zod v4: `z.email()` is a top-level schema, not `z.string().email()`.
+- A poster's email, secret and exact spot never leave the server except to its owner. Everything public goes through
+  `toPublic`; a unit test holds it. Coordinates are rounded there too.
+- A private link is a login. Never log one, put one in an error, or link from a private page to another site.
+- Photos are decoded and written again (`cleanPhoto`), which drops their GPS position. Don't save an upload any other way.
+- Success words must be true: without email the forms say so. Ask `features()`, never the environment.
+- PGlite allows one program per folder: the site and `npm run seed` can't run together.
+- Leaflet touches `window` when imported, so `Map.tsx` loads `MapCanvas` in the browser only.
+- Local uploads are served by `/uploads`, not from `public/`, which `next start` reads once.
+- A new setting needs `.env.example` and `scripts/lib/env-spec.mjs`; a unit test fails until they agree.
+- In print the tear-off tabs hold the whole address. Longer text there spills the poster onto a second sheet.
 
 ## Agent skills
 

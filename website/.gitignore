@@ -8,7 +8,7 @@
 /out/
 /build
 
-# local database files (SQLite); production uses a hosted libSQL instance
+# the local database and its photos
 /data
 
 # testing

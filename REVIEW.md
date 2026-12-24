@@ -22,7 +22,7 @@ At most 3 nits per review, each prefixed `nit:`. If there are more, add one line
 Do not review, and do not count toward any finding:
 
 - Lockfiles: `website/package-lock.json`
-- Generated or vendored files: `website/CHANGELOG.md` and `.release-please-manifest.json` (release-please); `website/public/brand/`, the favicon and app-icon PNGs in `website/public/`, `website/src/app/favicon.ico` and `docs/brand/lockups.png` (written by `npm run brand:generate`)
+- Generated files: `website/CHANGELOG.md` and `.release-please-manifest.json` (release-please); the icons in `website/src/app/` and `website/public/` (`npm run icons`)
 
 ## Evidence
 

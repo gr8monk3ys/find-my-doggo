@@ -1,129 +1,74 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { createClient, type Client } from '@libsql/client';
+import { fillWithSamples } from './samples';
+import { SCHEMA } from './schema';
 
 /**
- * Local dev needs no configuration at all: the default URL is a SQLite file
- * under `website/data/`. In production `DATABASE_URL` points at a libSQL/Turso
- * instance and `DATABASE_AUTH_TOKEN` carries its credential. Same client and
- * the same SQL either way.
+ * One small seam over two Postgres drivers. With no DATABASE_URL the app runs
+ * PGlite (Postgres compiled to WebAssembly) from a folder under `data/`, so a
+ * fresh clone needs no database. A `postgres://` URL uses `pg`. The SQL is the
+ * same either way. `memory://` is a throwaway PGlite for tests.
  */
-const DEFAULT_URL = 'file:./data/dev.db';
-
-let client: Client | undefined;
-let schemaReady: Promise<void> | undefined;
-
-/**
- * libSQL creates a missing SQLite file but not a missing directory, so a fresh
- * clone with no `data/` would fail on the very first query. Creating it here
- * keeps "clone, install, run" working with no setup step.
- */
-function ensureLocalDirectory(url: string): void {
-  if (!url.startsWith('file:')) return;
-  const filePath = url.slice('file:'.length);
-  if (!filePath) return;
-  mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true });
+export interface Db {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+  exec(sql: string): Promise<void>;
+  close(): Promise<void>;
 }
 
-export function getClient(): Client {
-  if (!client) {
-    const url = process.env.DATABASE_URL ?? DEFAULT_URL;
-    ensureLocalDirectory(url);
-    client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+const LOCAL_FOLDER = './data/pg';
+
+export function isHostedDatabase(url = process.env.DATABASE_URL ?? ''): boolean {
+  return /^postgres(ql)?:\/\//.test(url);
+}
+
+async function connect(): Promise<Db> {
+  const url = process.env.DATABASE_URL?.trim() || (process.env.SAMPLE_BOARD === '1' ? 'memory://' : LOCAL_FOLDER);
+
+  if (isHostedDatabase(url)) {
+    const { Pool } = await import('pg');
+    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
+    return {
+      query: async (sql, params) => (await pool.query(sql, params)).rows as never,
+      exec: async (sql) => void (await pool.query(sql)),
+      close: () => pool.end(),
+    };
   }
-  return client;
+
+  const { PGlite } = await import('@electric-sql/pglite');
+  if (!url.startsWith('memory://')) mkdirSync(path.dirname(url), { recursive: true });
+  const lite = await PGlite.create(url);
+  return {
+    query: async (sql, params) => (await lite.query(sql, params)).rows as never,
+    exec: async (sql) => void (await lite.exec(sql)),
+    close: () => lite.close(),
+  };
 }
 
-const MIGRATIONS = [
-  `CREATE TABLE IF NOT EXISTS dogs (
-     id            TEXT PRIMARY KEY,
-     name          TEXT NOT NULL,
-     breed         TEXT NOT NULL,
-     color         TEXT NOT NULL,
-     description   TEXT NOT NULL,
-     status        TEXT NOT NULL CHECK (status IN ('lost', 'found', 'reunited')),
-     image_url     TEXT,
-     address       TEXT NOT NULL,
-     lat           REAL,
-     lng           REAL,
-     contact_email TEXT NOT NULL,
-     contact_phone TEXT,
-     created_at    TEXT NOT NULL,
-     updated_at    TEXT NOT NULL
-   )`,
-  `CREATE INDEX IF NOT EXISTS idx_dogs_status  ON dogs (status)`,
-  `CREATE INDEX IF NOT EXISTS idx_dogs_created ON dogs (created_at DESC)`,
-  `CREATE TABLE IF NOT EXISTS messages (
-     id         TEXT PRIMARY KEY,
-     dog_id     TEXT REFERENCES dogs (id) ON DELETE CASCADE,
-     name       TEXT NOT NULL,
-     email      TEXT NOT NULL,
-     subject    TEXT NOT NULL,
-     body       TEXT NOT NULL,
-     delivered  INTEGER NOT NULL DEFAULT 0,
-     created_at TEXT NOT NULL
-   )`,
-  `CREATE INDEX IF NOT EXISTS idx_messages_dog ON messages (dog_id)`,
-  `CREATE TABLE IF NOT EXISTS feedback (
-     id         TEXT PRIMARY KEY,
-     page       TEXT NOT NULL,
-     message    TEXT NOT NULL,
-     email      TEXT,
-     user_agent TEXT,
-     status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'seen', 'done')),
-     delivered  INTEGER NOT NULL DEFAULT 0,
-     created_at TEXT NOT NULL
-   )`,
-  `CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback (created_at DESC)`,
-  // One row per attempted email to the support inbox; lib/support-mail.ts
-  // counts the last hour's rows to cap the sink across instances.
-  `CREATE TABLE IF NOT EXISTS email_sends (
-     id         TEXT PRIMARY KEY,
-     kind       TEXT NOT NULL,
-     created_at TEXT NOT NULL
-   )`,
-  `CREATE INDEX IF NOT EXISTS idx_email_sends_kind_created ON email_sends (kind, created_at DESC)`,
-];
+// On `globalThis` because PGlite allows one connection per folder and Next's
+// dev server re-evaluates modules on every edit.
+const store = globalThis as typeof globalThis & { __findMyDoggoDb?: Promise<Db> };
 
-/**
- * Columns added after a table first shipped. `CREATE TABLE IF NOT EXISTS`
- * leaves an existing table alone, and SQLite has no `ADD COLUMN IF NOT
- * EXISTS`, so each is applied only when `PRAGMA table_info` says it is
- * missing. The CREATE statements above carry the same columns for fresh
- * databases.
- */
-const COLUMN_ADDITIONS = [{ table: 'messages', column: 'delivered', definition: 'INTEGER NOT NULL DEFAULT 0' }];
+/** A private preview: a board of sample dogs in memory, which forgets everything when the server stops. */
+export const isSampleBoard = () => process.env.SAMPLE_BOARD === '1' && !isHostedDatabase();
 
-async function addMissingColumns(): Promise<void> {
-  const db = getClient();
-  for (const { table, column, definition } of COLUMN_ADDITIONS) {
-    const info = await db.execute(`PRAGMA table_info(${table})`);
-    if (info.rows.some((row) => row.name === column)) continue;
-    await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
-  }
+/** The database, with its tables in place. */
+export function db(): Promise<Db> {
+  store.__findMyDoggoDb ??= connect()
+    .then(async (client) => {
+      await client.exec(SCHEMA);
+      if (isSampleBoard()) await fillWithSamples(client);
+      return client;
+    })
+    .catch((error) => {
+      // Let the next request retry instead of caching a failed connection.
+      store.__findMyDoggoDb = undefined;
+      throw error;
+    });
+  return store.__findMyDoggoDb;
 }
 
-/**
- * Idempotent, so it is safe to call on every request. The promise is cached so
- * concurrent requests on a cold serverless instance only migrate once.
- */
-export function ensureSchema(): Promise<void> {
-  if (!schemaReady) {
-    schemaReady = getClient()
-      .batch(MIGRATIONS, 'write')
-      .then(addMissingColumns)
-      .catch((err) => {
-        // Let the next request retry rather than caching a failed migration.
-        schemaReady = undefined;
-        throw err;
-      });
-  }
-  return schemaReady;
-}
-
-/** Test helper: drop the cached client so a new DATABASE_URL takes effect. */
-export function resetClientForTests(): void {
-  client?.close();
-  client = undefined;
-  schemaReady = undefined;
+export async function resetDbForTests(): Promise<void> {
+  const open = store.__findMyDoggoDb;
+  store.__findMyDoggoDb = undefined;
+  await (await open)?.close();
 }

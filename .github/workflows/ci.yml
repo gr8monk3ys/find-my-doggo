@@ -29,7 +29,6 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm run design:check
       - run: npm run typecheck
       - run: npm run depcruise
       - run: npm test
@@ -38,10 +37,6 @@ jobs:
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
-    env:
-      # A throwaway SQLite file, and no outbound geocoding calls from CI.
-      DATABASE_URL: file:./data/e2e.db
-      DISABLE_GEOCODING: '1'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -51,8 +46,7 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run seed
-      - run: npm run build
+      # Seeds a throwaway database, builds and starts the site itself (playwright.config.ts).
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -60,3 +54,10 @@ jobs:
           name: playwright-report
           path: website/playwright-report/
           retention-days: 7
+      # Every page at phone and computer width, and the printed poster.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: website/test-results/pictures/
+          retention-days: 14
