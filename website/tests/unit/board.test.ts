@@ -115,6 +115,12 @@ describe('posting', () => {
     expect(await searchBoard()).toHaveLength(1);
   });
 
+  it('says whether the email with the link was sent', async () => {
+    expect(await submitPost(lostBiscuit(), someone())).toMatchObject({ ok: true, mailed: true });
+    mailerUp = false;
+    expect(await submitPost(lostBiscuit(), someone())).toMatchObject({ ok: true, confirmed: false, mailed: false });
+  });
+
   it('never shows the email, the held-back detail, the house number or the exact spot', async () => {
     const dog = await getPublicPost(await post());
     const seen = JSON.stringify(dog);
