@@ -2,7 +2,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { features } from './features';
-import { PHOTO_MAX_BYTES } from './validation';
+import { PHOTO_MAX_BYTES, PHOTO_TOO_BIG } from './shrink';
 
 const LONG_EDGE = 1400;
 
@@ -21,7 +21,7 @@ export class PhotoProblem extends Error {}
  * phone photo carries the GPS position of where it was taken.
  */
 export async function cleanPhoto(file: File): Promise<Buffer> {
-  if (file.size > PHOTO_MAX_BYTES) throw new PhotoProblem('That photo is too big. Choose one under 4 MB.');
+  if (file.size > PHOTO_MAX_BYTES) throw new PhotoProblem(PHOTO_TOO_BIG);
   try {
     return await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 })
       .rotate()

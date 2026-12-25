@@ -7,7 +7,7 @@ import Form, { BotTrap, invalid, Label, Problem } from '@/components/Form';
 import Lettering from '@/components/Lettering';
 import PlaceField from '@/components/PlaceField';
 import WhenField from '@/components/WhenField';
-import { shrinkPhoto } from '@/lib/shrink';
+import { PHOTO_MAX_BYTES, PHOTO_TOO_BIG, shrinkPhoto } from '@/lib/shrink';
 import type { Kind, OwnedPost } from '@/lib/types';
 
 const SIZES = [
@@ -55,9 +55,17 @@ export default function PostForm({
     return form;
   }
 
+  /** A request this big is refused before our code sees it, which would lose everything typed. */
+  async function send(state: FormState, form: FormData): Promise<FormState> {
+    if (photo && photo.size > PHOTO_MAX_BYTES) {
+      return { ok: false, message: 'Check the fields marked below.', errors: { photo: PHOTO_TOO_BIG } };
+    }
+    return action(state, form);
+  }
+
   return (
     <Form
-      action={action}
+      action={send}
       prepare={prepare}
       submit={post ? 'Save changes' : 'Post it'}
       sending={post ? 'Saving…' : 'Posting…'}
