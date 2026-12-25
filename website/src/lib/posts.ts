@@ -1,5 +1,6 @@
 import { db } from './db';
 import { newId } from './links';
+import { publicPlace } from './place-text';
 import type { Kind, NearbyPost, OwnedPost, Point, PublicPost } from './types';
 import type { PostInput } from './validation';
 
@@ -38,7 +39,8 @@ function toPublic(row: Row): PublicPost {
     wearing: row.wearing as string | null,
     details: row.details as string | null,
     approach: row.approach as PublicPost['approach'],
-    place: row.place as string,
+    // Cleaned when saved too; this covers posts saved when fewer ways to write a number were known.
+    place: publicPlace(row.place as string),
     at: point(row.lat, row.lng),
     seenAt: row.seen_at as Date,
     utcOffset: row.utc_offset as number,

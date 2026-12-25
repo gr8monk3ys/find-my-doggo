@@ -28,6 +28,8 @@ interface Mail {
 }
 
 let mails: Mail[] = [];
+/** Every email of the test: `post` empties `mails`. */
+let mailsEver: Mail[] = [];
 let mailerUp = true;
 /** What place search answers with. */
 let places: { lat: string; lon: string; display_name: string }[] = [];
@@ -42,12 +44,15 @@ beforeEach(async () => {
   process.env.UPLOADS_DIR = './data/test-uploads';
   delete process.env.DISABLE_GEOCODING;
   mails = [];
+  mailsEver = [];
   mailerUp = true;
   places = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.includes('resend')) {
       if (!mailerUp) return new Response('down', { status: 500 });
-      mails.push(JSON.parse(String(init?.body)) as Mail);
+      const mail = JSON.parse(String(init?.body)) as Mail;
+      mails.push(mail);
+      mailsEver.push(mail);
       return Response.json({ id: 'mail' });
     }
     return Response.json(places);
@@ -122,6 +127,37 @@ describe('posting', () => {
     expect(seen).not.toContain('Scar');
     expect(seen).not.toContain('1418');
     expect(dog?.at).toEqual({ lat: 34.078, lng: -118.261 });
+  });
+
+  it.each(['Sunset Blvd 1418, Echo Park', 'Hauptstraße 1418', 'Calle Mayor 1418, 2ºB'])('hides the number after the street everywhere: %s', async (place) => {
+    const lost = await post(lostBiscuit({ place }));
+    expect(JSON.stringify(await getPublicPost(lost))).not.toMatch(/1418|2ºB/);
+    expect(JSON.stringify(await searchBoard())).not.toMatch(/1418|2ºB/);
+    // Nobody can find the house by guessing its number either.
+    expect(await searchBoard({ words: '1418' })).toEqual([]);
+
+    await post(lostBiscuit({ kind: 'found', name: '', place, email: 'finder@example.com' }));
+    const match = mailsEver.find((mail) => mail.to === 'owner@example.com' && mail.subject.startsWith('A dog was found'));
+    expect(match?.text).toContain('found a dog');
+    expect(match?.text).not.toMatch(/ 1418|2ºB/);
+
+    const edited = await editPost(lost, sign('manage', lost), lostBiscuit({ place }));
+    expect(edited).toMatchObject({ ok: true });
+    expect((await getPublicPost(lost))?.place).not.toMatch(/1418|2ºB/);
+  });
+
+  it('hides the number on posts saved before this was done', async () => {
+    const id = await post();
+    await (await db()).query('UPDATE posts SET place = $2 WHERE id = $1', [id, 'Sunset Blvd 1418, Echo Park']);
+    expect((await getPublicPost(id))?.place).toBe('Sunset Blvd, Echo Park');
+    expect((await searchBoard())[0]?.place).toBe('Sunset Blvd, Echo Park');
+  });
+
+  it('asks again when the place is only a house number', async () => {
+    expect(await submitPost(lostBiscuit({ place: '1418' }), someone())).toMatchObject({
+      ok: false,
+      errors: { place: 'Say where: a street, park or town.' },
+    });
   });
 
   it('says what is wrong, field by field, and saves nothing', async () => {
