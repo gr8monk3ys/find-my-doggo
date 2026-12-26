@@ -89,7 +89,7 @@ async function locate(place: string): Promise<Point | null> {
 export async function submitPost(
   form: FormData,
   who: string,
-): Promise<Outcome<{ id: string; confirmed: boolean; draft: string }>> {
+): Promise<Outcome<{ id: string; confirmed: boolean; mailed: boolean; draft: string }>> {
   if (isBot(form)) return fail('That did not work. Try again.');
   const parsed = postSchema.safeParse(entries(form));
   if (!parsed.success) return fail(CHECK_FIELDS, fieldErrors(parsed.error));
@@ -105,8 +105,8 @@ export async function submitPost(
     { confirmed },
   );
   if (confirmed) await tellOwnersNearby(post);
-  else await mailConfirm(post);
-  return { ok: true, id: post.id, confirmed, draft: sign('draft', post.id) };
+  const mailed = !confirmed && (await mailConfirm(post));
+  return { ok: true, id: post.id, confirmed, mailed, draft: sign('draft', post.id) };
 }
 
 /** Sends the confirmation again, to a corrected address if one is given. */

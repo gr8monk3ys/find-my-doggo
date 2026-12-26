@@ -28,7 +28,7 @@ const who = async () => visitor(await headers());
 export async function postAction(_: FormState, form: FormData): Promise<FormState> {
   const result = await submitPost(form, await who());
   if (!result.ok) return result;
-  redirect(result.confirmed ? paths.manage(result.id) : `/post/sent/${result.id}/${result.draft}`);
+  redirect(result.confirmed ? paths.manage(result.id) : `/post/sent/${result.id}/${result.draft}${result.mailed ? '' : '?unsent=1'}`);
 }
 
 export async function resendAction(id: string, draft: string, _: FormState, form: FormData): Promise<FormState> {

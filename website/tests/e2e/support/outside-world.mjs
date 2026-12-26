@@ -41,7 +41,10 @@ createServer(async (request, response) => {
   if (url.pathname === '/emails' && request.method === 'POST') {
     let body = '';
     for await (const chunk of request) body += chunk;
-    emails.push(JSON.parse(body));
+    const email = JSON.parse(body);
+    // What Resend answers when the key or the sending domain is wrong.
+    if (email.to.startsWith('refused')) return json({ message: 'not allowed' }, 403);
+    emails.push(email);
     return json({ id: String(emails.length) });
   }
   if (url.pathname === '/emails') return json(emails.filter((email) => email.to === url.searchParams.get('to')));

@@ -49,6 +49,19 @@ test('a post with mistakes says what to fix and keeps what was typed', async ({ 
   await looksRight(page, 'post-mistakes');
 });
 
+test('when the email cannot be sent, the page does not claim it was', async ({ page }) => {
+  await fillPost(page, 'lost', { looks: 'grey whippet', email: someone('refused') });
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your post is saved, but the email did not go');
+  await expect(page.getByText('We sent a link to')).toHaveCount(0);
+  await looksRight(page, 'sent-failed');
+  const working = someone('working');
+  await page.getByLabel('Your email').fill(working);
+  await page.getByRole('button', { name: 'Send it again' }).click();
+  await expect(page.getByText(`Sent again to ${working}.`)).toBeVisible();
+  await emailTo(working, /^Put your post about/);
+});
+
 test('a wrong email can be fixed before the post goes up', async ({ page }) => {
   await fillPost(page, 'lost', { looks: 'old black labrador', name: 'Tar', email: someone('typo') });
   await page.getByRole('button', { name: 'Post it' }).click();
