@@ -38,7 +38,7 @@ export async function resendAction(id: string, draft: string, _: FormState, form
 
 export async function manageAction(id: string, key: string, step: ManageStep): Promise<void> {
   const result = await managePost(id, key, step);
-  if (step === 'delete' && result.ok) redirect('/manage?deleted=1');
+  if (step === 'delete' && result.ok) redirect(`/manage?deleted=${id}`);
   revalidatePath(paths.manage(id));
   redirect(paths.manage(id));
 }

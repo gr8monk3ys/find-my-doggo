@@ -27,7 +27,7 @@ export default async function Talk({ params }: { params: Promise<{ id: string; s
 
   return (
     <div className="page page-slim">
-      <RememberLink id={id} href={paths.talk(id, side)} label={`Conversation about ${name}`} />
+      <RememberLink id={id} post={post.id} href={paths.talk(id, side)} label={`Conversation about ${name}`} />
       <h1>{mine ? `${thread.visitorName}, about ${name}` : `About ${name}`}</h1>
       <p className="mt-2">
         <Link

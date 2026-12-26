@@ -8,6 +8,8 @@ interface Remembered {
   id: string;
   href: string;
   label: string;
+  /** The post this is about, so deleting the post forgets it. */
+  post: string;
 }
 
 const read = () => {
@@ -40,10 +42,18 @@ const parse = (raw: string): Remembered[] => {
 };
 
 /** Private links opened on this phone, so they can be found again without the email. */
-export function RememberLink({ id, href, label }: Remembered) {
+export function RememberLink({ id, href, label, post }: Remembered) {
   useEffect(() => {
-    write([{ id, href, label }, ...parse(read()).filter((link) => link.id !== id)]);
-  }, [id, href, label]);
+    write([{ id, href, label, post }, ...parse(read()).filter((link) => link.id !== id)]);
+  }, [id, href, label, post]);
+  return null;
+}
+
+/** After a post is deleted, the links to it and its conversations lead nowhere. */
+export function ForgetPost({ post }: { post: string }) {
+  useEffect(() => {
+    write(parse(read()).filter((link) => link.post !== post));
+  }, [post]);
   return null;
 }
 

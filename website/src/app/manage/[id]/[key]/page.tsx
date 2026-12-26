@@ -49,7 +49,7 @@ export default async function Manage({ params }: { params: Promise<{ id: string;
         </div>
       )}
       <div className="page">
-        <RememberLink id={id} href={paths.manage(id)} label={`${headline(post)}: ${name}`} />
+        <RememberLink id={id} post={id} href={paths.manage(id)} label={`${headline(post)}: ${name}`} />
         {!post.home && (
           <div className="flex items-start gap-4">
             <div className={`${boardClass(post)} w-24 shrink-0 p-1.5 sm:w-36`}>
