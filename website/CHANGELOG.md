@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/gr8monk3ys/find-my-doggo/compare/v0.4.0...v0.5.0) (2026-12-26)
+
+
+### Features
+
+* finish the lost and found board and redesign it as a wall of neon posters ([#79](https://github.com/gr8monk3ys/find-my-doggo/issues/79)) ([479d811](https://github.com/gr8monk3ys/find-my-doggo/commit/479d811464ad6eb48eb980fdb7b11e7380ec3bca))
+
+
+### Bug Fixes
+
+* a photo too big to send no longer wipes out the post ([#83](https://github.com/gr8monk3ys/find-my-doggo/issues/83)) ([3842017](https://github.com/gr8monk3ys/find-my-doggo/commit/3842017d44dcd4590ac03a32b499f62c1573d51f))
+* hide the house number wherever it stands in an address ([#85](https://github.com/gr8monk3ys/find-my-doggo/issues/85)) ([bde72d6](https://github.com/gr8monk3ys/find-my-doggo/commit/bde72d658204045fe4b2d12d849991d1d0ae5b8d))
+* say so when the email with the post's link was not sent ([#84](https://github.com/gr8monk3ys/find-my-doggo/issues/84)) ([9f5e91c](https://github.com/gr8monk3ys/find-my-doggo/commit/9f5e91c6fab84f75a853000be4e4e2d3850a6508))
+
 ## [0.4.0](https://github.com/gr8monk3ys/find-my-doggo/compare/v0.3.0...v0.4.0) (2026-11-23)
 
 
