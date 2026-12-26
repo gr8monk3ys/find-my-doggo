@@ -35,9 +35,12 @@ const optionalEmail = z.preprocess(
   emailField.optional().transform((value) => value ?? null),
 );
 
+const NO_PLACE = 'Say where: a street, park or town.';
+
 /** Where and when, shared by posts and sightings. */
 const whereAndWhen = {
-  place: required(2, 120, 'Say where: a street, park or town.').transform(publicPlace),
+  // A bare house number leaves nothing to show, so it counts as not saying where.
+  place: required(2, 120, NO_PLACE).transform(publicPlace).pipe(z.string().min(2, NO_PLACE)),
   lat: z.coerce.number().min(-90).max(90).optional().catch(undefined),
   lng: z.coerce.number().min(-180).max(180).optional().catch(undefined),
   /** From <input type="datetime-local">: the visitor's own clock, with no time zone. */

@@ -158,6 +158,28 @@ test('a found dog tells the owner of one lost nearby', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('curly dog, quite dirty');
 });
 
+test('a stranger never sees the house number, wherever it was written', async ({ page, browser }) => {
+  const owner = someone('owner');
+  const { post } = await putUp(page, 'lost', { looks: 'spotted hound', name: 'Pixel', email: owner, place: 'Echo Park Ave 71418, Echo Park' });
+  await putUp(page, 'found', { looks: 'spotted dog, no collar', email: someone('finder'), place: 'Echo Park Ave 71418, Echo Park' });
+  expect((await emailTo(owner, /^A dog was found near where you lost Pixel/)).text).not.toContain('71418');
+
+  const stranger = await (await browser.newContext()).newPage();
+  const seen: string[] = [];
+  for (const path of [post, `${post}/poster`, '/dogs', '/dogs?near=echo+park', '/']) {
+    const response = await stranger.goto(path);
+    seen.push((await response?.text()) ?? '', await stranger.content());
+  }
+  await stranger.goto(post);
+  await expect(stranger.locator('meta[name="description"]')).toHaveAttribute('content', /Echo Park Ave, Echo Park\.$/);
+  await looksRight(stranger, 'dog-without-house-number');
+  await stranger.goto('/dogs?q=71418');
+  await expect(stranger.getByText('0 dogs')).toBeVisible();
+  expect(seen.join('\n')).toContain('Echo Park Ave, Echo Park');
+  expect(seen.join('\n')).not.toContain('71418');
+  await stranger.context().close();
+});
+
 test('change it, print it, bring it home, and delete it', async ({ page }) => {
   const { owner, post } = await putUp(page, 'lost', { looks: 'tan mutt', name: 'Waffle', email: someone('owner') });
 
