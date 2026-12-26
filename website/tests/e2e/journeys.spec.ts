@@ -160,6 +160,15 @@ test('sightings and messages reach the owner, and answers go back', async ({ pag
   await page.reload();
   await page.getByRole('button', { name: 'Stop messages from Ana' }).click();
   await expect(page.getByText('This conversation is closed.')).toBeVisible();
+
+  // Deleting the post also forgets the links to it that this device kept.
+  await page.goto('/manage');
+  await expect(page.getByRole('link', { name: 'Conversation about Domino' })).toBeVisible();
+  await page.goto(owner);
+  await page.getByText('Delete everything').click();
+  await page.getByRole('button', { name: 'Delete it for good' }).click();
+  await expect(page.getByText(/^Your post is deleted/)).toBeVisible();
+  await expect(page.getByText('Yours, opened on this device')).toBeHidden();
 });
 
 test('a found dog tells the owner of one lost nearby', async ({ page }) => {
