@@ -1,5 +1,8 @@
 const LONG_EDGE = 1600;
 
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
+export const PHOTO_TOO_BIG = 'That photo is too big. Choose one under 4 MB.';
+
 /**
  * Shrinks a phone photo in the browser. Phones take 5 to 12 MB pictures and
  * Vercel refuses a request over 4.5 MB. If the browser cannot open the file,

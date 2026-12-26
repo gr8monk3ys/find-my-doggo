@@ -2,8 +2,6 @@ import { z } from 'zod';
 import { publicPlace, roundPoint } from './place-text';
 import type { FieldErrors } from './types';
 
-export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
-
 /** Empty form fields mean "not given". */
 const optional = (max: number, label: string) =>
   z
