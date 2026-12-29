@@ -1,6 +1,6 @@
 {
   "name": "find-my-doggo",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "packageManager": "npm@10.9.9",
   "engines": {
