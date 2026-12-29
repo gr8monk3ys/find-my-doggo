@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/gr8monk3ys/find-my-doggo/compare/v0.5.0...v0.5.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** move vite past a critical dev-server advisory ([#88](https://github.com/gr8monk3ys/find-my-doggo/issues/88)) ([804d953](https://github.com/gr8monk3ys/find-my-doggo/commit/804d95303452edefbe21d373bc7f1e5c8d515a6d))
+* forget a deleted post's links, and keep the poster's address readable ([#86](https://github.com/gr8monk3ys/find-my-doggo/issues/86)) ([f9a6da1](https://github.com/gr8monk3ys/find-my-doggo/commit/f9a6da132106a57fc3dbade0fb360751cd153cd5))
+
 ## [0.5.0](https://github.com/gr8monk3ys/find-my-doggo/compare/v0.4.0...v0.5.0) (2026-12-26)
 
 
